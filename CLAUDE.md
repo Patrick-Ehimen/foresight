@@ -42,15 +42,15 @@ foresight/
 ├── Anchor.toml
 ├── Cargo.toml
 ├── programs/
-│   └── prediction_market/
-│       └── src/
-│           ├── lib.rs
-│           ├── state/         # market.rs, position.rs, config.rs
-│           ├── instructions/  # one file per instruction
-│           ├── math/          # lmsr.rs, fixed_point.rs
-│           ├── errors.rs
-│           └── events.rs
-├── tests/                     # LiteSVM or Surfpool tests
+│   └── foresight/             # Anchor program (crate name: foresight)
+│       ├── src/
+│       │   ├── lib.rs
+│       │   ├── state/         # market.rs, position.rs, config.rs
+│       │   ├── instructions/  # one file per instruction
+│       │   ├── math/          # lmsr.rs, fixed_point.rs
+│       │   ├── error.rs
+│       │   └── events.rs
+│       └── tests/             # LiteSVM tests (run with `cargo test`)
 ├── app/                       # Next.js frontend
 │   ├── app/                   # routes: /, /market/[id], /resolve/[id]
 │   ├── components/            # MarketCard, TradePanel, PriceChart, DisputePanel

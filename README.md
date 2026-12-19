@@ -122,3 +122,7 @@ Planned checks:
 - An event emitted for every state change.
 
 The program is unaudited. Don't use it with real funds.
+
+## License
+
+[MIT](LICENSE)
