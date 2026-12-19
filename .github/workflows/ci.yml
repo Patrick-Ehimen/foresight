@@ -70,12 +70,13 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
-      - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
-
-      # The LiteSVM tests load target/deploy/*.so, so build the programs first.
+      # The LiteSVM tests load target/deploy/*.so, so build the programs
+      # before clippy (--all-targets compiles tests) and cargo test.
       - name: Build programs
         run: anchor build
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
 
       - name: Run tests
         run: cargo test
@@ -106,8 +107,11 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # Next.js generates route types (LayoutProps, PageProps) into .next/types.
       - name: Typecheck
-        run: pnpm exec tsc --noEmit
+        run: |
+          pnpm exec next typegen
+          pnpm exec tsc --noEmit
 
       - name: Build
         run: pnpm build
