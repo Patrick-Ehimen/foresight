@@ -8,6 +8,7 @@ skip-lint = false
 
 [programs.localnet]
 foresight = "FttemToEFab8UokB75Hi3LXSfMTRArpRJT9HTFBzWAEj"
+mock_pyth = "53nZX5T1hk8ewqUtcqej6WKtQjnNmUg72JTpMsoGHz6"
 
 [provider]
 cluster = "localnet"

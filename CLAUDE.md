@@ -42,15 +42,16 @@ foresight/
 ├── Anchor.toml
 ├── Cargo.toml
 ├── programs/
-│   └── foresight/             # Anchor program (crate name: foresight)
-│       ├── src/
-│       │   ├── lib.rs
-│       │   ├── state/         # market.rs, position.rs, config.rs
-│       │   ├── instructions/  # one file per instruction
-│       │   ├── math/          # lmsr.rs, fixed_point.rs
-│       │   ├── error.rs
-│       │   └── events.rs
-│       └── tests/             # LiteSVM tests (run with `cargo test`)
+│   ├── foresight/             # Anchor program (crate name: foresight)
+│   │   ├── src/
+│   │   │   ├── lib.rs
+│   │   │   ├── state/         # market.rs, position.rs, config.rs
+│   │   │   ├── instructions/  # one file per instruction
+│   │   │   ├── math/          # lmsr.rs, fixed_point.rs
+│   │   │   ├── error.rs
+│   │   │   └── events.rs
+│   │   └── tests/             # LiteSVM tests (run with `cargo test`)
+│   └── mock_pyth/             # test-only program that writes controllable Pyth-style prices
 ├── app/                       # Next.js frontend
 │   ├── app/                   # routes: /, /market/[id], /resolve/[id]
 │   ├── components/            # MarketCard, TradePanel, PriceChart, DisputePanel

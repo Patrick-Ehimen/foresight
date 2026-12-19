@@ -68,9 +68,11 @@ Every account is a PDA derived from stable seeds (for example `["market", creato
 ```
 foresight/
 ├── Anchor.toml
-├── programs/foresight/   # Anchor program
-│   ├── src/
-│   └── tests/            # LiteSVM tests
+├── programs/
+│   ├── foresight/        # Anchor program
+│   │   ├── src/
+│   │   └── tests/        # LiteSVM tests
+│   └── mock_pyth/        # test-only Pyth price mock (never deployed to mainnet)
 └── app/                  # Next.js frontend
 ```
 
