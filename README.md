@@ -1,0 +1,124 @@
+# Foresight
+
+An on-chain prediction market on Solana, with a fast, minimal trading frontend.
+
+People create binary or multi-outcome markets and trade outcome tokens against an automated market maker. When a market resolves, holders of the winning outcome get paid. Resolution is optimistic: someone proposes the answer and posts a bond, anyone can dispute it within a set window, and the market finalizes once the window closes or the dispute is settled.
+
+> **Status: early development.** The Anchor workspace and the Next.js app are scaffolded. Market accounts, pricing and resolution are next. See [Roadmap](#roadmap).
+
+## How it works
+
+### Market lifecycle
+
+```
+create_market → buy / sell → close_market → propose_outcome ─┬─ (no dispute) ─────────────────→ finalize → redeem
+                                                              └─ dispute → settle_dispute ──→ finalize → redeem
+                                    cancel_market (invalid market) → pro-rata refund
+```
+
+| Instruction | What it does |
+| --- | --- |
+| `create_market` | Creates the market, its outcome mints (Token-2022) and collateral vault. The creator seeds liquidity. |
+| `buy` / `sell` | Prices the trade with the AMM, moves collateral, and mints or burns outcome tokens. Every trade has slippage and deadline limits. |
+| `close_market` | After the close time, trading stops. |
+| `propose_outcome` | Anyone posts the answer with a bond, which starts the dispute window. |
+| `dispute` | Within the window, a challenger posts a matching bond and the question goes to the arbiter (an admin multisig in v1). |
+| `settle_dispute` | The arbiter rules. The losing side's bond goes to the winner, minus a fee. |
+| `finalize` | Marks the market Resolved, after an undisputed window or a settled dispute. |
+| `redeem` | Holders burn winning tokens for collateral. |
+| `cancel_market` | For invalid markets: refunds collateral pro rata. |
+
+### Pricing
+
+Markets use the **logarithmic market scoring rule (LMSR)**, which supports any number of outcomes and always has liquidity. A constant-product maker (CPMM) is an option for binary markets.
+
+All on-chain math is fixed point (`u128`, 1e18 scale), with no floats. The `exp` and `ln` approximations have documented error bounds, and property tests check two invariants:
+
+- The outcome prices add up to 1, within a set tolerance.
+- The vault always holds enough collateral to cover the worst-case payout.
+
+### Resolution
+
+- **Event markets** use the optimistic propose → dispute → settle flow above. Bond sizes and dispute windows have limits set in the global `Config`.
+- **Price markets** read a Pyth feed at close time. Stale or low-confidence prices are rejected.
+- A market can't be finalized twice, and a token can't be redeemed twice.
+
+### Accounts
+
+Every account is a PDA derived from stable seeds (for example `["market", creator, market_id]`), and its bump is stored.
+
+| Account | Holds |
+| --- | --- |
+| `Config` | Admin, fee (bps), default bond size, default dispute window, treasury |
+| `Market` | Creator, question hash, outcome mints, vault, AMM state, status, close time, resolution data |
+| `Proposal` | Proposer, proposed outcome, bond, dispute deadline |
+| `Dispute` | Disputer, bond, status |
+
+## Stack
+
+| Layer | Tools |
+| --- | --- |
+| Program | Rust 1.89, Anchor 1.2, Token-2022, Pyth |
+| Tests | LiteSVM, property and invariant tests |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, Solana wallet adapter |
+| Tooling | Solana CLI, Anchor CLI, pnpm, GitHub Actions |
+
+## Repo layout
+
+```
+foresight/
+├── Anchor.toml
+├── programs/foresight/   # Anchor program
+│   ├── src/
+│   └── tests/            # LiteSVM tests
+└── app/                  # Next.js frontend
+```
+
+## Getting started
+
+### Prerequisites
+
+- [Rust](https://rustup.rs) (the toolchain version is pinned in `rust-toolchain.toml`)
+- [Solana CLI](https://solana.com/docs/intro/installation) and [Anchor CLI](https://www.anchor-lang.com/docs/installation)
+- Node.js and [pnpm](https://pnpm.io)
+
+### Program
+
+```bash
+anchor build
+cargo test        # runs the LiteSVM tests
+```
+
+### Frontend
+
+```bash
+cd app
+pnpm install
+pnpm dev          # http://localhost:3000
+```
+
+## Roadmap
+
+- [x] Scaffold the Anchor workspace and the Next.js app
+- [ ] CI: build and test on every push
+- [ ] `Config` and `Market` accounts, and `create_market`
+- [ ] Fixed-point math and LMSR, with property tests
+- [ ] `buy` and `sell` with slippage checks
+- [ ] Close, propose, dispute, settle and finalize, with full lifecycle tests
+- [ ] `redeem` and `cancel_market`
+- [ ] Frontend: markets list, market detail and trading on devnet
+- [ ] Frontend: resolution screen
+- [ ] Pyth-based markets
+- [ ] Architecture diagram, demo video and devnet deploy
+
+## Security
+
+Planned checks:
+
+- Owner, seed and signer checks on every account, using Anchor constraints.
+- Checked arithmetic everywhere, with custom errors.
+- Bond and window values bounded by `Config`.
+- Accounts reloaded after any CPI that changes shared state.
+- An event emitted for every state change.
+
+The program is unaudited. Don't use it with real funds.
