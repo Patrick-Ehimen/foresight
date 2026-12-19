@@ -1,0 +1,12 @@
+# Code owners are requested for review on pull requests that touch matching files.
+# Later rules take precedence over earlier ones.
+
+# Default owner for everything in the repo
+*                   @Patrick-Ehimen
+
+# CI and repo configuration
+/.github/           @Patrick-Ehimen
+
+# On-chain programs
+/programs/          @Patrick-Ehimen
+/Anchor.toml        @Patrick-Ehimen
