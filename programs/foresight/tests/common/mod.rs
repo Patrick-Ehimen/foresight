@@ -4,15 +4,16 @@
 
 use {
     anchor_lang::{
-        prelude::Pubkey,
+        prelude::{AccountMeta, Pubkey},
         solana_program::{
             bpf_loader_upgradeable, instruction::Instruction, program_pack::Pack, system_program,
         },
-        AccountDeserialize, InstructionData, ToAccountMetas,
+        AccountDeserialize, AnchorDeserialize, Event, InstructionData, ToAccountMetas,
     },
-    anchor_spl::token::spl_token,
+    anchor_spl::{token::spl_token, token_2022},
     foresight::{
-        Config, InitializeConfigParams, UpdateConfigParams, COLLATERAL_DECIMALS, CONFIG_SEED,
+        Config, CreateMarketParams, InitializeConfigParams, Market, UpdateConfigParams,
+        COLLATERAL_DECIMALS, CONFIG_SEED, MARKET_SEED, OUTCOME_MINT_SEED, VAULT_SEED,
     },
     litesvm::LiteSVM,
     solana_keypair::Keypair,
@@ -64,6 +65,17 @@ pub fn set_mint(svm: &mut LiteSVM, address: Pubkey, owner: Pubkey, decimals: u8)
 
 /// Creates a token account at a new address, holding `amount`.
 pub fn token_account(svm: &mut LiteSVM, mint: Pubkey, owner: Pubkey, amount: u64) -> Pubkey {
+    token_account_for(svm, spl_token::ID, mint, owner, amount)
+}
+
+/// `token_account` for either token program: they share the base layout.
+pub fn token_account_for(
+    svm: &mut LiteSVM,
+    program: Pubkey,
+    mint: Pubkey,
+    owner: Pubkey,
+    amount: u64,
+) -> Pubkey {
     let account = spl_token::state::Account {
         mint,
         owner,
@@ -74,8 +86,91 @@ pub fn token_account(svm: &mut LiteSVM, mint: Pubkey, owner: Pubkey, amount: u64
     let mut data = vec![0; spl_token::state::Account::LEN];
     account.pack_into_slice(&mut data);
     let address = Pubkey::new_unique();
-    set_data(svm, address, spl_token::ID, data);
+    set_data(svm, address, program, data);
     address
+}
+
+pub fn pda(seeds: &[&[u8]]) -> (Pubkey, u8) {
+    Pubkey::find_program_address(seeds, &foresight::id())
+}
+
+pub fn market_pda(creator: &Pubkey, market_id: u64) -> (Pubkey, u8) {
+    pda(&[MARKET_SEED, creator.as_ref(), &market_id.to_le_bytes()])
+}
+
+pub fn outcome_mint_pda(market: &Pubkey, index: u8) -> (Pubkey, u8) {
+    pda(&[OUTCOME_MINT_SEED, market.as_ref(), &[index]])
+}
+
+pub fn create_market_ix(
+    creator: &Pubkey,
+    creator_collateral: &Pubkey,
+    params: &CreateMarketParams,
+) -> Instruction {
+    let market = market_pda(creator, params.market_id).0;
+    let mut accounts = foresight::accounts::CreateMarket {
+        creator: *creator,
+        config: config_pda(),
+        market,
+        collateral_mint: COLLATERAL_MINT,
+        vault: pda(&[VAULT_SEED, market.as_ref()]).0,
+        creator_collateral: *creator_collateral,
+        token_program: spl_token::ID,
+        outcome_token_program: token_2022::ID,
+        system_program: system_program::ID,
+    }
+    .to_account_metas(None);
+    accounts.extend(
+        (0..params.outcome_count).map(|i| AccountMeta::new(outcome_mint_pda(&market, i).0, false)),
+    );
+    Instruction::new_with_bytes(
+        foresight::id(),
+        &foresight::instruction::CreateMarket {
+            params: params.clone(),
+        }
+        .data(),
+        accounts,
+    )
+}
+
+pub fn load_market(svm: &LiteSVM, address: &Pubkey) -> Market {
+    let account = svm.get_account(address).unwrap();
+    Market::try_deserialize(&mut account.data.as_slice()).unwrap()
+}
+
+/// Decodes the transaction's only event.
+#[track_caller]
+pub fn decode_event<E: Event + AnchorDeserialize>(logs: &[String]) -> E {
+    let encoded: Vec<&str> = logs
+        .iter()
+        .filter_map(|line| line.strip_prefix("Program data: "))
+        .collect();
+    assert_eq!(encoded.len(), 1);
+    let bytes = decode_base64(encoded[0]);
+    let data = bytes.strip_prefix(E::DISCRIMINATOR).expect("event type");
+    E::try_from_slice(data).unwrap()
+}
+
+fn decode_base64(text: &str) -> Vec<u8> {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let (mut bytes, mut buffer, mut bits) = (vec![], 0u32, 0);
+    for c in text.bytes().filter(|&c| c != b'=') {
+        let value = ALPHABET.iter().position(|&a| a == c).unwrap() as u32;
+        buffer = (buffer << 6 | value) & 0xffff;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((buffer >> bits) as u8);
+        }
+    }
+    bytes
+}
+
+/// Compute units used by the foresight program, from the logs.
+pub fn units_used(logs: &[String]) -> u64 {
+    let prefix = format!("Program {} consumed ", foresight::id());
+    let line = logs.iter().find_map(|line| line.strip_prefix(&prefix));
+    line.unwrap().split(' ').next().unwrap().parse().unwrap()
 }
 
 pub fn token_balance(svm: &LiteSVM, address: &Pubkey) -> u64 {

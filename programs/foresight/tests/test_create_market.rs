@@ -3,8 +3,7 @@ mod common;
 use {
     anchor_lang::{
         prelude::{AccountMeta, Clock, Pubkey},
-        solana_program::{instruction::Instruction, program_pack::Pack, system_program},
-        AccountDeserialize, InstructionData, ToAccountMetas,
+        solana_program::{instruction::Instruction, program_pack::Pack},
     },
     anchor_spl::{
         token::{self, spl_token},
@@ -13,8 +12,7 @@ use {
     common::*,
     foresight::{
         math::lmsr::required_deposit, CreateMarketParams, Market, MarketStatus, UpdateConfigParams,
-        COLLATERAL_DECIMALS, MARKET_SEED, MAX_OUTCOMES, MIN_LIQUIDITY, OUTCOME_MINT_SEED,
-        VAULT_SEED,
+        COLLATERAL_DECIMALS, MAX_OUTCOMES, MIN_LIQUIDITY, VAULT_SEED,
     },
     litesvm::LiteSVM,
     solana_keypair::Keypair,
@@ -43,18 +41,6 @@ fn env() -> Env {
     }
 }
 
-fn pda(seeds: &[&[u8]]) -> (Pubkey, u8) {
-    Pubkey::find_program_address(seeds, &foresight::id())
-}
-
-fn market_pda(creator: &Pubkey, market_id: u64) -> (Pubkey, u8) {
-    pda(&[MARKET_SEED, creator.as_ref(), &market_id.to_le_bytes()])
-}
-
-fn outcome_mint_pda(market: &Pubkey, index: u8) -> (Pubkey, u8) {
-    pda(&[OUTCOME_MINT_SEED, market.as_ref(), &[index]])
-}
-
 impl Env {
     fn params(&self, outcome_count: u8) -> CreateMarketParams {
         CreateMarketParams {
@@ -67,32 +53,7 @@ impl Env {
     }
 
     fn ix(&self, params: &CreateMarketParams) -> Instruction {
-        let creator = self.creator.pubkey();
-        let market = market_pda(&creator, params.market_id).0;
-        let mut accounts = foresight::accounts::CreateMarket {
-            creator,
-            config: config_pda(),
-            market,
-            collateral_mint: COLLATERAL_MINT,
-            vault: pda(&[VAULT_SEED, market.as_ref()]).0,
-            creator_collateral: self.creator_collateral,
-            token_program: token::ID,
-            outcome_token_program: token_2022::ID,
-            system_program: system_program::ID,
-        }
-        .to_account_metas(None);
-        accounts.extend(
-            (0..params.outcome_count)
-                .map(|i| AccountMeta::new(outcome_mint_pda(&market, i).0, false)),
-        );
-        Instruction::new_with_bytes(
-            foresight::id(),
-            &foresight::instruction::CreateMarket {
-                params: params.clone(),
-            }
-            .data(),
-            accounts,
-        )
+        create_market_ix(&self.creator.pubkey(), &self.creator_collateral, params)
     }
 
     fn send(&mut self, ix: Instruction) -> Result<Vec<String>, Vec<String>> {
@@ -100,9 +61,7 @@ impl Env {
     }
 
     fn market(&self, market_id: u64) -> Market {
-        let address = market_pda(&self.creator.pubkey(), market_id).0;
-        let account = self.svm.get_account(&address).unwrap();
-        Market::try_deserialize(&mut account.data.as_slice()).unwrap()
+        load_market(&self.svm, &market_pda(&self.creator.pubkey(), market_id).0)
     }
 
     /// Asserts the error, and that no market or deposit was left behind.
