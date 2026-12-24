@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Create market</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shared.js"></script>
+<style>
+  .wrap { padding: 40px 40px 56px; display: grid; grid-template-columns: 1fr 420px; gap: 40px; align-items: start; max-width: 1280px; margin: 0 auto; }
+  h1 { font-size: 38px; letter-spacing: -0.03em; font-weight: 650; line-height: 1.1; }
+  .lede { font-size: 15.5px; color: var(--slate); margin: 10px 0 32px; max-width: 56ch; }
+  .form { padding: 32px; display: grid; gap: 28px; }
+  .field { display: grid; gap: 0; }
+  .field .hint { margin-top: 8px; }
+  .q { height: auto; min-height: 64px; padding: 16px 18px; font-size: 18px; font-weight: 500; align-items: flex-start; }
+  .count { margin-left: auto; font-size: 12.5px; color: var(--faint); align-self: flex-end; }
+  .cats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cats .tab { height: 36px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ico { color: var(--slate); }
+  .feedbox { margin-top: 12px; padding: 18px; border-radius: 16px; background: var(--fog); display: grid; grid-template-columns: 1.2fr .8fr 1fr; gap: 12px; }
+  .feedbox .input { height: 46px; font-size: 14.5px; }
+  .feedbox .label { font-weight: 500; color: var(--slate); font-size: 12.5px; }
+  .live { grid-column: 1 / -1; font-size: 13px; color: var(--slate); display: flex; justify-content: space-between; }
+  .live b { color: var(--ink); }
+  .liq { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
+  .slider { position: relative; height: 6px; background: var(--line); border-radius: 3px; margin: 14px 0 6px; }
+  .slider i { position: absolute; left: 0; top: 0; bottom: 0; width: 42%; background: var(--ink); border-radius: 3px; }
+  .slider b { position: absolute; left: 42%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); }
+  .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--faint); }
+  .explain { margin-top: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); font-size: 13.5px; color: #3b3f4d; line-height: 1.55; }
+
+  .side { position: sticky; top: 24px; display: grid; gap: 20px; }
+  .preview-label { font-size: 13.5px; font-weight: 600; color: var(--slate); }
+  .card { padding: 22px; }
+  .card .head { display: flex; justify-content: space-between; align-items: center; }
+  .card .head .t { font-size: 12.5px; color: var(--slate); }
+  .card h3 { font-size: 17px; line-height: 1.3; font-weight: 600; margin: 14px 0 18px; }
+  .prob { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+  .prob .num { font-size: 46px; }
+  .prob .lbl { font-size: 13.5px; color: var(--slate); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+  .btns .btn { height: 42px; justify-content: space-between; padding: 0 16px; font-size: 14px; }
+  .cost { padding: 22px; display: grid; gap: 11px; font-size: 14px; }
+  .cost .row span:first-child { color: var(--slate); }
+  .cost .row b { font-weight: 600; }
+  .cost .total b { font-stretch: 62%; font-size: 26px; line-height: 1; }
+  .cta { height: 56px; width: 100%; font-size: 16.5px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<script>document.write(nav("Create"))</script>
+
+<main class="wrap">
+  <div>
+    <h1>Create a market</h1>
+    <p class="lede">Ask a clear question with an answer anyone can check. Traders set the odds; you provide the starting liquidity.</p>
+
+    <section class="panel form">
+      <div class="field">
+        <span class="label">Question</span>
+        <div class="input focus q">Will JUP close above $2.00 on June 30, 2027?<span class="count">44 / 120</span></div>
+        <span class="hint">Include the date and the exact threshold, so there is only one possible answer.</span>
+      </div>
+
+      <div class="field">
+        <span class="label">Outcomes</span>
+        <div class="seg"><div class="on">Yes or No</div><div>Multiple outcomes</div></div>
+      </div>
+
+      <div class="field">
+        <span class="label">Category</span>
+        <div class="cats"><span class="tab active">Crypto</span><span class="tab outline">Sports</span><span class="tab outline">Politics</span><span class="tab outline">Economy</span><span class="tab outline">Culture</span><span class="tab outline">Science</span></div>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <span class="label">Trading closes</span>
+          <div class="input"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Jun 30, 2027</div>
+        </div>
+        <div class="field">
+          <span class="label">&nbsp;</span>
+          <div class="input"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>16:00 UTC</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">How it resolves</span>
+        <div class="seg">
+          <div class="on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Pyth price feed</div>
+          <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M19 14.8c1.4.9 2.2 2.6 2.5 5.2"/></svg>Proposal and dispute</div>
+        </div>
+        <div class="feedbox">
+          <div><span class="label">Price feed</span><div class="input">JUP/USD</div></div>
+          <div><span class="label">Resolves Yes if</span><div class="input">Above</div></div>
+          <div><span class="label">Threshold</span><div class="input">$2.00</div></div>
+          <div class="live"><span>Live Pyth price <b>$1.42</b></span><span>Updated 2s ago</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="row"><span class="label" style="margin:0">Liquidity depth</span><span style="font-weight:650">5,000</span></div>
+        <div class="slider"><i></i><b></b></div>
+        <div class="ticks"><span>Thin, prices move fast</span><span>Deep, prices move slowly</span></div>
+        <div class="explain">With a depth of 5,000, a $100 trade moves the price by about 1¢. You deposit <b>3,466 USDC</b>, which is the most the market maker can lose (depth × ln 2 for two outcomes). Whatever isn’t paid out comes back to you after the market resolves.</div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="side">
+    <span class="preview-label">Preview</span>
+    <article class="panel card">
+      <div class="head"><span class="chip">Crypto</span><span class="t">Closes Jun 30</span></div>
+      <h3>Will JUP close above $2.00 on June 30, 2027?</h3>
+      <div class="prob"><span class="num">50%</span><span class="lbl">chance of Yes</span></div>
+      <div class="split"><span class="y" style="flex:50"></span><span class="n" style="flex:50"></span></div>
+      <div class="btns"><button class="btn btn-yes">Yes <span class="price">50¢</span></button><button class="btn btn-no">No <span class="price">50¢</span></button></div>
+    </article>
+
+    <section class="panel cost">
+      <div class="row"><span>Liquidity deposit</span><b>3,466.00 USDC</b></div>
+      <div class="row"><span>Account rent, refundable</span><b>0.021 SOL</b></div>
+      <div class="row"><span>Network fee</span><b>0.000005 SOL</b></div>
+      <div class="hr" style="margin:4px 0"></div>
+      <div class="row total"><span>You pay now</span><b>3,466 USDC</b></div>
+      <button class="btn btn-primary cta">Create market</button>
+      <p class="hint" style="text-align:center">Trading opens as soon as the transaction confirms.</p>
+    </section>
+  </aside>
+</main>
+</body>
+</html>

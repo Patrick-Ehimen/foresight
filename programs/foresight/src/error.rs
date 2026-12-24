@@ -24,6 +24,8 @@ pub enum ForesightError {
     CloseTimeOutOfRange,
     #[msg("Pass one outcome mint PDA per outcome, in order")]
     InvalidOutcomeMints,
+    #[msg("The market has no such outcome")]
+    InvalidOutcome,
     #[msg("Arithmetic overflow")]
     MathOverflow,
 }

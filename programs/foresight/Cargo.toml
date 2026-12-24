@@ -27,6 +27,7 @@ anchor-spl = { version = "1.2.2", default-features = false, features = ["solana-
 [dev-dependencies]
 # Cargo.lock pins LiteSVM's Rust-1.89-compatible dependency graph.
 litesvm = "0.15.0"
+proptest = { version = "1", default-features = false, features = ["std"] }
 solana-message = "4"
 solana-transaction = "4"
 solana-signer = "3"
