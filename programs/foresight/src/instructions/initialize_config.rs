@@ -1,8 +1,11 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::CONFIG_SEED, error::ForesightError, events::ConfigInitialized, program::Foresight,
-    state::Config,
+    constants::CONFIG_SEED,
+    error::ForesightError,
+    events::ConfigInitialized,
+    program::Foresight,
+    state::{is_valid_collateral_mint, Config},
 };
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -32,6 +35,12 @@ pub struct InitializeConfig<'info> {
         bump
     )]
     pub config: Account<'info, Config>,
+    /// CHECK: owner and mint layout are checked by `is_valid_collateral_mint`.
+    #[account(
+        constraint = is_valid_collateral_mint(collateral_mint.owner, &collateral_mint.try_borrow_data()?)
+            @ ForesightError::InvalidCollateralMint
+    )]
+    pub collateral_mint: UncheckedAccount<'info>,
     /// This program; proves that `program_data` belongs to it.
     #[account(
         constraint = program.programdata_address()? == Some(program_data.key())
@@ -54,6 +63,7 @@ pub fn handle_initialize_config(
     config.set_inner(Config {
         admin: params.admin,
         treasury: params.treasury,
+        collateral_mint: ctx.accounts.collateral_mint.key(),
         fee_bps: params.fee_bps,
         default_bond: params.default_bond,
         default_dispute_window: params.default_dispute_window,
@@ -64,6 +74,7 @@ pub fn handle_initialize_config(
     emit!(ConfigInitialized {
         admin: config.admin,
         treasury: config.treasury,
+        collateral_mint: config.collateral_mint,
         fee_bps: config.fee_bps,
         default_bond: config.default_bond,
         default_dispute_window: config.default_dispute_window,

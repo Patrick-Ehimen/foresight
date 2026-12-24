@@ -4,13 +4,18 @@ use {
         solana_program::{bpf_loader_upgradeable, instruction::Instruction, system_program},
         AccountDeserialize, InstructionData, ToAccountMetas,
     },
-    foresight::{Config, InitializeConfigParams, UpdateConfigParams, CONFIG_SEED, MAX_FEE_BPS},
+    foresight::{
+        Config, InitializeConfigParams, UpdateConfigParams, COLLATERAL_DECIMALS,
+        COLLATERAL_TOKEN_PROGRAM, CONFIG_SEED, MAX_FEE_BPS,
+    },
     litesvm::LiteSVM,
     solana_keypair::Keypair,
     solana_message::{Message, VersionedMessage},
     solana_signer::Signer,
     solana_transaction::versioned::VersionedTransaction,
 };
+
+const COLLATERAL_MINT: Pubkey = Pubkey::new_from_array([7; 32]);
 
 fn config_pda() -> Pubkey {
     Pubkey::find_program_address(&[CONFIG_SEED], &foresight::id()).0
@@ -30,6 +35,18 @@ fn set_upgrade_authority(svm: &mut LiteSVM, program_id: &Pubkey, authority: &Pub
     svm.set_account(address, account).unwrap();
 }
 
+/// Writes an SPL Token mint: decimals at byte 44, is_initialized at byte 45.
+fn set_mint(svm: &mut LiteSVM, address: Pubkey, owner: Pubkey, decimals: u8) {
+    // Start from a funded wallet's account to avoid a dependency on its type.
+    let wallet = funded(svm);
+    let mut account = svm.get_account(&wallet.pubkey()).unwrap();
+    account.owner = owner;
+    account.data = vec![0; 82];
+    account.data[44] = decimals;
+    account.data[45] = 1;
+    svm.set_account(address, account).unwrap();
+}
+
 /// Returns the VM and a funded keypair that is the upgrade authority.
 fn setup() -> (LiteSVM, Keypair) {
     let mut svm = LiteSVM::new();
@@ -40,6 +57,12 @@ fn setup() -> (LiteSVM, Keypair) {
     svm.add_program(foresight::id(), bytes).unwrap();
     let authority = funded(&mut svm);
     set_upgrade_authority(&mut svm, &foresight::id(), &authority.pubkey());
+    set_mint(
+        &mut svm,
+        COLLATERAL_MINT,
+        COLLATERAL_TOKEN_PROGRAM,
+        COLLATERAL_DECIMALS,
+    );
     (svm, authority)
 }
 
@@ -122,6 +145,7 @@ fn init_ix_with_program_data(
         foresight::accounts::InitializeConfig {
             authority: *authority,
             config: config_pda(),
+            collateral_mint: COLLATERAL_MINT,
             program: foresight::id(),
             program_data,
             system_program: system_program::ID,
@@ -164,6 +188,7 @@ fn upgrade_authority_initializes_config() {
         Config {
             admin,
             treasury: params.treasury,
+            collateral_mint: COLLATERAL_MINT,
             fee_bps: params.fee_bps,
             default_bond: params.default_bond,
             default_dispute_window: params.default_dispute_window,
@@ -219,6 +244,20 @@ fn initialize_rejects_out_of_range_values() {
     let ix = init_ix(&authority.pubkey(), params);
     assert_fails_with(send(&mut svm, ix, &[&authority]), "FeeTooHigh");
     assert!(svm.get_account(&config_pda()).is_none());
+}
+
+#[test]
+fn initialize_rejects_unusable_collateral() {
+    let token_2022 = Pubkey::from_str_const("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
+    for (owner, decimals) in [
+        (token_2022, COLLATERAL_DECIMALS),
+        (COLLATERAL_TOKEN_PROGRAM, 9),
+    ] {
+        let (mut svm, authority) = setup();
+        set_mint(&mut svm, COLLATERAL_MINT, owner, decimals);
+        let ix = init_ix(&authority.pubkey(), params(&authority.pubkey()));
+        assert_fails_with(send(&mut svm, ix, &[&authority]), "InvalidCollateralMint");
+    }
 }
 
 #[test]

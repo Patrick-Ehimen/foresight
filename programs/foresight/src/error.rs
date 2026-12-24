@@ -14,4 +14,6 @@ pub enum ForesightError {
     DisputeWindowOutOfRange,
     #[msg("Admin and treasury can't be the default public key")]
     InvalidAddress,
+    #[msg("Collateral must be an initialized SPL Token mint with 6 decimals")]
+    InvalidCollateralMint,
 }

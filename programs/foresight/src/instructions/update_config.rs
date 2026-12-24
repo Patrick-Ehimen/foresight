@@ -34,6 +34,7 @@ pub fn handle_update_config(ctx: Context<UpdateConfig>, params: UpdateConfigPara
     emit!(ConfigUpdated {
         admin: config.admin,
         treasury: config.treasury,
+        collateral_mint: config.collateral_mint,
         fee_bps: config.fee_bps,
         default_bond: config.default_bond,
         default_dispute_window: config.default_dispute_window,

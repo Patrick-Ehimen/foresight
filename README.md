@@ -49,7 +49,7 @@ Every account is a PDA derived from stable seeds (for example `["market", creato
 
 | Account | Holds |
 | --- | --- |
-| `Config` | Admin, fee (bps), default bond size, default dispute window, treasury |
+| `Config` | Admin, fee (bps), default bond size, default dispute window, treasury, collateral mint |
 | `Market` | Creator, question hash, outcome mints, vault, AMM state, status, close time, resolution data |
 | `Proposal` | Proposer, proposed outcome, bond, dispute deadline |
 | `Dispute` | Disputer, bond, status |
