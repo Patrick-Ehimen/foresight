@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Transaction states</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { padding: 48px 56px; }
+  h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.025em; }
+  .lede { color: var(--slate); margin: 6px 0 32px; font-size: 15px; max-width: 70ch; }
+  .board { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; align-items: start; }
+  .group { display: grid; gap: 14px; }
+  .group h2 { font-size: 15px; font-weight: 650; }
+  .cap { font-size: 12.5px; color: var(--slate); margin-bottom: -6px; }
+  .btn { height: 54px; width: 100%; font-size: 16px; }
+  .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; }
+  .btn-wait { background: var(--yes-soft); color: var(--yes-ink); }
+  .btn-send { background: var(--ink); color: #fff; }
+  .btn-off { background: var(--paper); color: var(--faint); border: 1.5px dashed var(--line-strong); }
+
+  .toast { border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; font-size: 13.5px; background: var(--ink); color: #fff; }
+  .toast .ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+  .toast b { display: block; font-size: 14.5px; font-weight: 600; }
+  .toast span { color: #b9bcc8; }
+  .toast a { color: #fff; font-weight: 600; font-size: 13px; }
+  .toast.fail { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--no); }
+  .toast.fail span { color: var(--slate); }
+  .toast.fail a { color: var(--ink); }
+  .bar { height: 3px; border-radius: 2px; background: rgba(255,255,255,.15); grid-column: 1 / -1; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 55%; background: #8a9bff; }
+
+  .card { padding: 18px; display: grid; gap: 10px; }
+  .input.err { border-color: var(--no); box-shadow: 0 0 0 4px var(--no-soft); height: 60px; font-size: 24px; font-weight: 650; justify-content: space-between; }
+  .input.err .cur { font-size: 14px; color: var(--slate); font-weight: 600; }
+  .msg { font-size: 13px; color: var(--no-ink); display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; }
+  .banner { border-radius: 16px; padding: 14px 16px; display: grid; grid-template-columns: 20px 1fr; gap: 12px; font-size: 13.5px; line-height: 1.5; }
+  .banner b { display: block; font-size: 14.5px; }
+  .banner.amber { background: var(--amber-soft); color: #7a5214; }
+  .banner.amber b { color: #5c3d0e; }
+  .banner.blue { background: var(--yes-soft); color: var(--yes-ink); }
+  .empty { padding: 28px 22px; display: grid; justify-items: center; text-align: center; gap: 10px; }
+  .empty .ring { width: 56px; height: 56px; border-radius: 50%; background: var(--fog); display: grid; place-items: center; margin-bottom: 4px; }
+  .empty b { font-size: 16px; font-weight: 650; }
+  .empty p { font-size: 13.5px; color: var(--slate); max-width: 30ch; }
+  .empty .btn { width: auto; height: 42px; font-size: 14px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1>Transaction states and messages</h1>
+<p class="lede">Every action moves through the same states, and every failure says what happened and what to do next.</p>
+
+<div class="board">
+  <section class="group">
+    <h2>Trade button</h2>
+    <span class="cap">Ready</span>
+    <button class="btn btn-yes-solid">Buy Yes for 100 USDC</button>
+    <span class="cap">Waiting for your wallet</span>
+    <button class="btn btn-wait"><span class="spin"></span>Approve in your wallet</button>
+    <span class="cap">Sent, waiting for Solana</span>
+    <button class="btn btn-send"><span class="spin"></span>Buying 152.3 Yes shares</button>
+    <span class="cap">Can’t submit</span>
+    <button class="btn btn-off">Not enough USDC</button>
+    <span class="cap">Signed out</span>
+    <button class="btn btn-primary">Connect wallet to trade</button>
+  </section>
+
+  <section class="group">
+    <h2>Notifications</h2>
+    <span class="cap">Pending</span>
+    <div class="toast">
+      <span class="ic" style="background:rgba(138,155,255,.18);color:#8a9bff"><span class="spin" style="width:16px;height:16px"></span></span>
+      <div><b>Buying 152.3 Yes shares</b><span>Waiting for confirmation</span></div><a>View</a>
+      <div class="bar"><i></i></div>
+    </div>
+    <span class="cap">Confirmed</span>
+    <div class="toast">
+      <span class="ic" style="background:var(--ok)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div><b>Bought 152.3 Yes shares</b><span>Paid 100.00 USDC</span></div><a>View</a>
+    </div>
+    <span class="cap">Cancelled by slippage limit</span>
+    <div class="toast fail">
+      <span class="ic" style="background:var(--no-soft)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#cf3b68" stroke-width="2.6"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg></span>
+      <div><b>Trade cancelled</b><span>The price moved past your 66.4¢ limit. You kept your 100 USDC.</span></div><a>Try again</a>
+    </div>
+    <span class="cap">Rejected in wallet</span>
+    <div class="toast fail" style="border-left-color:var(--line-strong)">
+      <span class="ic" style="background:var(--fog)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#686d7d" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+      <div><b>You declined the transaction</b><span>Nothing was sent. Your trade is still filled in.</span></div><a>Review</a>
+    </div>
+    <span class="cap">Dispute posted</span>
+    <div class="toast">
+      <span class="ic" style="background:var(--no)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/></svg></span>
+      <div><b>Dispute posted</b><span>500 USDC bond locked until the arbiter rules</span></div><a>View</a>
+    </div>
+  </section>
+
+  <section class="group">
+    <h2>Inline messages</h2>
+    <span class="cap">Amount too high</span>
+    <div class="panel card">
+      <span class="label" style="margin:0">Amount</span>
+      <div class="input err">2,000<span class="cur">USDC</span></div>
+      <span class="msg"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>You have 1,240.50 USDC. Enter 1,240.50 or less.</span>
+    </div>
+    <span class="cap">Trading closed</span>
+    <div class="banner amber">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span><b>Trading closed on Dec 17</b>Waiting for someone to propose the answer. Anyone can propose it by posting a 500 USDC bond.</span>
+    </div>
+    <span class="cap">Stale price feed</span>
+    <div class="banner blue">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>
+      <span><b>Waiting for a fresh Pyth price</b>The last price is 4 minutes old, so this market can’t resolve yet. It retries automatically.</span>
+    </div>
+    <span class="cap">No positions yet</span>
+    <div class="panel empty">
+      <span class="ring"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#686d7d" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+      <b>No positions yet</b>
+      <p>When you buy shares in a market, they show up here with their live value.</p>
+      <button class="btn btn-primary">Browse markets</button>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Portfolio</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shared.js"></script>
+<style>
+  .wrap { padding: 36px 40px 48px; display: grid; gap: 24px; }
+  .head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px; }
+  .head .hint { display: block; margin-bottom: 4px; }
+  .total { display: flex; align-items: flex-end; gap: 18px; }
+  .total .num { font-size: 104px; }
+  .total .num small { font-size: 0.45em; color: var(--slate); }
+  .total .chg { padding-bottom: 12px; font-size: 15px; font-weight: 600; color: var(--ok); }
+  .total .chg span { display: block; font-weight: 500; color: var(--slate); font-size: 13.5px; }
+  .stats { display: flex; gap: 40px; font-size: 13.5px; color: var(--slate); padding-bottom: 12px; }
+  .stats b { display: block; color: var(--ink); font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+
+  .claim { display: grid; grid-template-columns: 48px 1fr auto; gap: 18px; align-items: center; padding: 20px 24px; border-radius: 20px; background: var(--yes); color: #fff; }
+  .claim .ic { width: 48px; height: 48px; border-radius: 14px; background: rgba(255,255,255,.16); display: grid; place-items: center; }
+  .claim b { font-size: 17px; font-weight: 650; display: block; }
+  .claim span { color: rgba(255,255,255,.8); font-size: 14px; }
+  .claim .btn { background: #fff; color: var(--yes-ink); height: 48px; padding: 0 24px; }
+
+  .table { padding: 8px 0 4px; }
+  .tbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px 16px; }
+  .tabs .tab b { margin-left: 6px; font-weight: 600; opacity: .55; }
+  .tabs .tab.active b { opacity: .7; }
+  .tr { display: grid; grid-template-columns: minmax(0, 2.6fr) 0.9fr 0.8fr 0.8fr 0.8fr 1fr 1.1fr 150px; gap: 16px; align-items: center; padding: 16px 24px; border-top: 1px solid var(--line); font-size: 14.5px; }
+  .tr.th { font-size: 12.5px; color: var(--slate); padding-top: 10px; padding-bottom: 10px; font-weight: 500; }
+  .tr .r { text-align: right; }
+  .mk { display: grid; gap: 3px; }
+  .mk b { font-weight: 600; line-height: 1.3; }
+  .mk span { font-size: 12.5px; color: var(--slate); }
+  .side { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .side.y { background: var(--yes-soft); color: var(--yes-ink); }
+  .side.n { background: var(--no-soft); color: var(--no-ink); }
+  .up { color: var(--ok); font-weight: 600; }
+  .down { color: var(--no-ink); font-weight: 600; }
+  .act .btn { height: 36px; padding: 0 16px; font-size: 13.5px; width: 100%; }
+  .status { font-size: 12.5px; font-weight: 600; }
+</style>
+</head>
+<body>
+<script>document.write(nav("Portfolio"))</script>
+
+<main class="wrap">
+  <section class="head">
+    <div>
+      <span class="hint">Total value</span>
+      <div class="total">
+        <span class="num"><small>$</small>2,112.05</span>
+        <div class="chg">+$184.20 (9.6%)<span>All time</span></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div><b>1,240.50</b>USDC in wallet</div>
+      <div><b>$571.55</b>In open positions</div>
+      <div><b>$300.00</b>Ready to redeem</div>
+    </div>
+  </section>
+
+  <section class="claim">
+    <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></span>
+    <div><b>“Will the Fed hold rates in December?” resolved Yes</b><span>Your 300 Yes shares are worth $300.00. Redeem them to get USDC back in your wallet.</span></div>
+    <button class="btn">Redeem $300.00</button>
+  </section>
+
+  <section class="panel table">
+    <div class="tbar">
+      <div class="tabs">
+        <span class="tab active">Open<b>4</b></span>
+        <span class="tab outline">Awaiting result<b>1</b></span>
+        <span class="tab outline">Redeemable<b>1</b></span>
+        <span class="tab outline">History</span>
+      </div>
+      <span class="hint">Prices update live</span>
+    </div>
+    <div class="tr th"><span>Market</span><span>Outcome</span><span class="r">Shares</span><span class="r">Avg price</span><span class="r">Price now</span><span class="r">Value</span><span class="r">Profit</span><span></span></div>
+    <div id="rows"></div>
+  </section>
+</main>
+
+<script>
+  const rows = [
+    ["Will SOL close above $300 on March 31, 2027?", "Closes Mar 31, 2027", "y", "Yes", "564.3", "55.0¢", "64¢", "$361.15", "+$51.03", true],
+    ["Who will win the 2027 Champions League final?", "Closes May 29, 2027", "y", "Arsenal", "220.0", "16.1¢", "19¢", "$41.80", "+$6.38", true],
+    ["Will US CPI for January come in above 3.0%?", "Closes Feb 12, 2027", "n", "No", "180.0", "74.0¢", "71¢", "$127.80", "−$5.40", false],
+    ["Will BTC trade above $250K before July 2027?", "Closes Jun 30, 2027", "y", "Yes", "240.0", "19.5¢", "17¢", "$40.80", "−$6.00", false],
+  ];
+  document.getElementById("rows").innerHTML = rows.map(([q, t, s, o, sh, avg, now, val, pnl, up]) => `
+    <div class="tr">
+      <span class="mk"><b>${q}</b><span>${t}</span></span>
+      <span><span class="side ${s}">${o}</span></span>
+      <span class="r">${sh}</span><span class="r">${avg}</span><span class="r">${now}</span>
+      <span class="r" style="font-weight:600">${val}</span>
+      <span class="r ${up ? "up" : "down"}">${pnl}</span>
+      <span class="act"><button class="btn btn-ghost">Sell</button></span>
+    </div>`).join("");
+</script>
+</body>
+</html>

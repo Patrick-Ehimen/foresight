@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Mobile 2</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shared.js"></script>
+<style>
+  body { padding: 56px 0 0; }
+  .stage { display: flex; justify-content: center; gap: 56px; }
+  .col { display: grid; gap: 18px; justify-items: center; }
+  .cap { font-size: 14px; color: var(--slate); font-weight: 500; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; background: var(--fog); position: relative; overflow: hidden; box-shadow: 0 0 0 10px #161821, 0 30px 60px rgba(22,24,33,.18); }
+  .status { height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 34px; font-size: 15px; font-weight: 600; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 120px; height: 34px; border-radius: 20px; background: #161821; z-index: 3; }
+  .scr { padding: 0 18px; }
+  .mtop { display: flex; justify-content: space-between; align-items: center; padding: 8px 0 14px; }
+  .brand { display: flex; gap: 8px; align-items: center; font-weight: 700; letter-spacing: -.02em; font-size: 19px; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--paper); border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding-top: 10px; font-size: 11.5px; color: var(--faint); }
+  .tabbar div { display: grid; justify-items: center; gap: 4px; }
+  .tabbar .on { color: var(--ink); font-weight: 600; }
+
+  /* A. connect */
+  .ghost-card { height: 250px; border-radius: 20px; background: var(--paper); border: 1px solid var(--line); margin-top: 12px; padding: 18px; }
+  .ghost-card .num { font-size: 68px; color: var(--yes); }
+  .dim { position: absolute; inset: 0; background: rgba(22,24,33,.42); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 28px 28px 0 0; padding: 10px 20px 34px; display: grid; gap: 14px; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); justify-self: center; }
+  .sheet h3 { font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
+  .w { height: 62px; border-radius: 16px; border: 1px solid var(--line); display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 0 14px 0 10px; font-weight: 600; font-size: 15px; }
+  .w small { display: block; font-size: 12px; font-weight: 500; color: var(--slate); }
+  .mono { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; }
+  .tag { font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+  .safe { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 13px; color: var(--slate); line-height: 1.45; background: var(--fog); padding: 12px 14px; border-radius: 14px; }
+
+  /* B. portfolio */
+  .tot .hint { display: block; }
+  .tot .num { font-size: 64px; }
+  .tot .num small { font-size: .45em; color: var(--slate); }
+  .tot .chg { color: var(--ok); font-weight: 600; font-size: 14px; margin-top: 6px; }
+  .minis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 14px; }
+  .minis div { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 12.5px; color: var(--slate); }
+  .minis b { display: block; color: var(--ink); font-size: 16px; font-weight: 650; }
+  .claim { background: var(--yes); color: #fff; border-radius: 18px; padding: 16px; display: grid; gap: 12px; }
+  .claim b { font-size: 15px; font-weight: 650; display: block; }
+  .claim span { font-size: 13px; color: rgba(255,255,255,.82); }
+  .claim .btn { background: #fff; color: var(--yes-ink); height: 44px; }
+  .pos { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .pos .q { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+  .pos .v { font-weight: 650; text-align: right; }
+  .pos .meta { font-size: 12.5px; color: var(--slate); }
+  .pos .pl { font-size: 12.5px; font-weight: 600; text-align: right; }
+  .side { display: inline-flex; height: 22px; align-items: center; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-right: 6px; }
+  .side.y { background: var(--yes-soft); color: var(--yes-ink); }
+  .side.n { background: var(--no-soft); color: var(--no-ink); }
+
+  /* C. redeemed */
+  .done { padding: 40px 24px 0; display: grid; justify-items: center; text-align: center; }
+  .seal { width: 84px; height: 84px; border-radius: 50%; background: var(--ok-soft); display: grid; place-items: center; margin-bottom: 26px; }
+  .seal div { width: 56px; height: 56px; border-radius: 50%; background: var(--ok); display: grid; place-items: center; }
+  .done .hint { font-size: 15px; }
+  .done .num { font-size: 88px; margin: 6px 0 10px; }
+  .done p { font-size: 15px; color: var(--slate); max-width: 28ch; line-height: 1.5; }
+  .receipt { margin: 28px 18px 0; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: grid; gap: 11px; font-size: 14px; }
+  .receipt .row span:first-child { color: var(--slate); }
+  .receipt .row b { font-weight: 600; text-align: right; }
+  .bottom { position: absolute; left: 18px; right: 18px; bottom: 34px; display: grid; gap: 10px; }
+  .bottom .btn { height: 54px; font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- A. Connect wallet -->
+  <div class="col">
+    <div class="phone">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="scr">
+        <div class="mtop"><div class="brand"><script>document.write(LOGO(24))</script>Foresight</div><button class="btn btn-primary" style="height:36px;font-size:13.5px;padding:0 14px">Connect</button></div>
+        <div class="ghost-card"><span class="chip">Crypto</span><h2 style="font-size:19px;line-height:1.22;margin:10px 0 8px;font-weight:650">Will SOL close above $300 on March 31, 2027?</h2><span class="num">64%</span></div>
+      </div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h3>Connect a wallet</h3>
+        <div class="w" style="border-color:var(--yes);background:var(--yes-soft)"><span class="mono" style="background:#e9e4ff;color:#5b45c9">P</span><span>Phantom<small>Opens the Phantom app</small></span><span class="tag">Installed</span></div>
+        <div class="w"><span class="mono" style="background:#fff1d6;color:#a86a00">S</span><span>Solflare<small>Opens the Solflare app</small></span><span class="tag">Installed</span></div>
+        <div class="w"><span class="mono" style="background:#fde4e4;color:#b23a3a">B</span><span>Backpack<small>Get it from the App Store</small></span><span class="hint">Install</span></div>
+        <div class="safe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2e4bf5" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg><span>Foresight never holds your USDC. You approve every trade in your wallet.</span></div>
+      </div>
+    </div>
+    <span class="cap">Connect wallet</span>
+  </div>
+
+  <!-- B. Portfolio -->
+  <div class="col">
+    <div class="phone">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="scr">
+        <div class="mtop"><h1 style="font-size:24px;font-weight:650;letter-spacing:-.02em">Portfolio</h1><span class="avatar" style="width:34px;height:34px"></span></div>
+        <div class="tot"><span class="hint">Total value</span><span class="num"><small>$</small>2,112.05</span><div class="chg">+$184.20 (9.6%) all time</div></div>
+        <div class="minis"><div><b>1,240.50</b>USDC in wallet</div><div><b>$571.55</b>In positions</div></div>
+        <div class="claim">
+          <div><b>Fed holds rates resolved Yes</b><span>Your 300 Yes shares are worth $300.00.</span></div>
+          <button class="btn">Redeem $300.00</button>
+        </div>
+        <div class="pos"><span class="q">Will SOL close above $300 on March 31, 2027?</span><span class="v">$361.15</span>
+          <span class="meta"><span class="side y">Yes</span>564.3 shares at 55.0¢</span><span class="pl" style="color:var(--ok)">+$51.03</span></div>
+        <div class="pos"><span class="q">Will US CPI for January come in above 3.0%?</span><span class="v">$127.80</span>
+          <span class="meta"><span class="side n">No</span>180 shares at 74.0¢</span><span class="pl" style="color:var(--no-ink)">−$5.40</span></div>
+      </div>
+      <div class="tabbar">
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Markets</div>
+        <div class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Portfolio</div>
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/></svg>Resolve</div>
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create</div>
+      </div>
+    </div>
+    <span class="cap">Portfolio</span>
+  </div>
+
+  <!-- C. Redeemed -->
+  <div class="col">
+    <div class="phone" style="background:var(--paper)">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="done">
+        <div class="seal"><div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></div></div>
+        <span class="hint">You redeemed</span>
+        <span class="num">$300.00</span>
+        <p>300.00 USDC is now in your wallet. Your 300 Yes shares were burned.</p>
+      </div>
+      <div class="receipt">
+        <div class="row"><span>Market</span><b>Fed holds rates in December</b></div>
+        <div class="row"><span>Final answer</span><b style="color:var(--yes-ink)">Yes</b></div>
+        <div class="row"><span>Wallet balance</span><b>1,540.50 USDC</b></div>
+        <div class="row"><span>Transaction</span><b style="color:var(--yes-ink)">3kPw…Zq8n</b></div>
+      </div>
+      <div class="bottom">
+        <button class="btn btn-primary">Back to portfolio</button>
+        <button class="btn btn-ghost">Find another market</button>
+      </div>
+    </div>
+    <span class="cap">After redeeming</span>
+  </div>
+</div>
+</body>
+</html>

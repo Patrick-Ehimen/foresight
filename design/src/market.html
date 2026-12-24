@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Market</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shared.js"></script>
+<style>
+  .wrap { padding: 28px 40px 48px; display: grid; grid-template-columns: 1fr 400px; gap: 28px; align-items: start; }
+  .crumbs { grid-column: 1 / -1; font-size: 14px; color: var(--slate); display: flex; gap: 8px; }
+  .crumbs b { color: var(--ink); font-weight: 500; }
+  .left { display: grid; gap: 24px; }
+
+  .title h1 { font-size: 38px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 650; margin: 14px 0 18px; max-width: 24ch; }
+  .facts { display: flex; gap: 32px; font-size: 13.5px; color: var(--slate); }
+  .facts b { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
+
+  .chart { padding: 28px 28px 20px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; }
+  .readout { display: flex; align-items: flex-end; gap: 14px; }
+  .readout .num { font-size: 88px; color: var(--yes); }
+  .readout .side { padding-bottom: 6px; }
+  .readout .side b { display: block; font-weight: 600; font-size: 15px; }
+  .readout .side span { font-size: 14px; color: var(--ok); font-weight: 600; }
+  .range { display: flex; gap: 2px; background: var(--fog); padding: 3px; border-radius: 999px; }
+  .range span { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--slate); }
+  .range .on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(22,24,33,.08); }
+  #chart { height: 300px; position: relative; }
+  .tip { position: absolute; background: var(--ink); color: #fff; font-size: 12.5px; padding: 8px 12px; border-radius: 10px; line-height: 1.35; white-space: nowrap; }
+  .tip b { font-stretch: 62%; font-size: 18px; font-weight: 700; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .box { padding: 24px; }
+  .box h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; margin-bottom: 18px; }
+  .pos-main { display: flex; align-items: baseline; gap: 10px; }
+  .pos-main .num { font-size: 52px; }
+  .pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; font-size: 13.5px; color: var(--slate); }
+  .pos-grid b { display: block; font-size: 16px; color: var(--ink); font-weight: 600; }
+  .pos-grid .up { color: var(--ok); }
+  .win { margin-top: 20px; padding: 14px 16px; border-radius: 14px; background: var(--yes-soft); color: var(--yes-ink); font-size: 14px; display: flex; justify-content: space-between; }
+  .win b { font-weight: 700; }
+
+  .rules p { font-size: 14.5px; line-height: 1.55; color: #3b3f4d; max-width: 52ch; }
+  .rules ul { list-style: none; margin-top: 16px; display: grid; gap: 10px; font-size: 14px; }
+  .rules li { display: flex; gap: 10px; align-items: flex-start; }
+  .rules li svg { flex: none; margin-top: 3px; }
+  .src { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--slate); }
+  .src b { color: var(--ink); font-weight: 600; }
+
+  .activity { padding: 24px 24px 8px; }
+  .act { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 14px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .act:first-of-type { border-top: 0; }
+  .act .who { color: var(--slate); }
+  .act .who b { color: var(--ink); font-weight: 600; }
+  .act .amt { font-weight: 600; }
+  .act .ago { color: var(--faint); font-size: 13px; width: 64px; text-align: right; }
+  .mini { width: 34px; height: 34px; border-radius: 50%; }
+
+  /* Trade panel */
+  .trade { padding: 22px; position: sticky; top: 24px; display: grid; gap: 20px; }
+  .outcome { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .oc-btn { height: 64px; border-radius: 14px; border: 1.5px solid var(--line); display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-weight: 600; font-size: 15px; }
+  .oc-btn .num { font-size: 28px; }
+  .oc-btn.sel-yes { border-color: var(--yes); background: var(--yes-soft); color: var(--yes-ink); box-shadow: 0 0 0 3px rgba(46,75,245,.12); }
+  .oc-btn.no { color: var(--no-ink); }
+  .amount { height: 72px; font-size: 30px; font-weight: 650; justify-content: space-between; }
+  .amount .cur { font-size: 15px; font-weight: 600; color: var(--slate); }
+  .caret { width: 2px; height: 32px; background: var(--yes); margin-left: 2px; }
+  .quick { display: flex; gap: 8px; margin-top: 10px; }
+  .quick span { flex: 1; text-align: center; height: 34px; line-height: 34px; border-radius: 999px; background: var(--fog); font-size: 13.5px; font-weight: 500; color: var(--slate); }
+  .summary { display: grid; gap: 11px; font-size: 14px; }
+  .summary .row span:first-child { color: var(--slate); }
+  .summary .row b { font-weight: 600; }
+  .summary .payout b { font-stretch: 62%; font-size: 26px; color: var(--ok); line-height: 1; }
+  .slip { display: inline-flex; gap: 6px; align-items: center; }
+  .slip u { text-decoration: none; border-bottom: 1px dashed var(--line-strong); }
+  .cta { height: 56px; font-size: 16.5px; width: 100%; }
+  .fine { font-size: 12.5px; color: var(--slate); text-align: center; line-height: 1.45; }
+</style>
+</head>
+<body>
+<script>document.write(nav("Markets"))</script>
+
+<main class="wrap">
+  <div class="crumbs"><span>Markets</span><span>/</span><span>Crypto</span><span>/</span><b>SOL above $300</b></div>
+
+  <div class="left">
+    <section class="title">
+      <div style="display:flex;gap:8px">
+        <span class="chip" style="background:#fff;border:1px solid var(--line)">Crypto</span>
+        <span class="chip chip-ok"><span class="dot"></span>Trading open</span>
+      </div>
+      <h1>Will SOL close above $300 on March 31, 2027?</h1>
+      <div class="facts">
+        <div><b>Mar 31, 2027, 16:00 UTC</b>Trading closes</div>
+        <div><b>$1.24M</b>Volume</div>
+        <div><b>$310K</b>Liquidity</div>
+        <div><b>3,412</b>Traders</div>
+      </div>
+    </section>
+
+    <section class="panel chart">
+      <div class="chart-head">
+        <div class="readout">
+          <span class="num">64%</span>
+          <div class="side"><b>chance of Yes</b><span>+5.2 today</span></div>
+        </div>
+        <div class="range"><span>1D</span><span>1W</span><span class="on">1M</span><span>3M</span><span>All</span></div>
+      </div>
+      <div id="chart"></div>
+    </section>
+
+    <div class="two">
+      <section class="panel box">
+        <h2>Your position</h2>
+        <div class="pos-main"><span class="num yes">412</span><span class="muted">Yes shares</span></div>
+        <div class="pos-grid">
+          <div><b>51.0¢</b>Average price</div>
+          <div><b>$263.68</b>Value now</div>
+          <div><b>$210.12</b>Cost</div>
+          <div><b class="up">+$53.56 (25.5%)</b>Profit if you sell now</div>
+        </div>
+        <div class="win"><span>If Yes wins, you get</span><b>$412.00</b></div>
+      </section>
+
+      <section class="panel box rules">
+        <h2>How this resolves</h2>
+        <p>Resolves Yes if the Pyth SOL/USD price is above $300.00 at 16:00 UTC on March 31, 2027. Otherwise it resolves No.</p>
+        <ul>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f8a5b" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Prices older than 60 seconds are rejected.</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f8a5b" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Prices with a confidence band wider than 0.5% are rejected.</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f8a5b" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Winning shares redeem for $1.00 each in USDC.</li>
+        </ul>
+        <div class="src"><span>Price source</span><b>Pyth SOL/USD on Solana</b></div>
+      </section>
+    </div>
+
+    <section class="panel activity">
+      <h2 style="font-size:17px;font-weight:650;margin-bottom:6px">Recent trades</h2>
+      <div id="acts"></div>
+    </section>
+  </div>
+
+  <aside class="panel trade">
+    <div class="seg"><div class="on">Buy</div><div>Sell</div></div>
+
+    <div>
+      <span class="label">Outcome</span>
+      <div class="outcome">
+        <div class="oc-btn sel-yes">Yes <span class="num">64¢</span></div>
+        <div class="oc-btn no">No <span class="num">36¢</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="row" style="margin-bottom:8px"><span class="label" style="margin:0">Amount</span><span class="hint">Balance 1,240.50 USDC</span></div>
+      <div class="input focus amount"><span style="display:flex;align-items:center">100<span class="caret"></span></span><span class="cur">USDC</span></div>
+      <div class="quick"><span>+10</span><span>+50</span><span>+100</span><span>Max</span></div>
+    </div>
+
+    <div class="hr"></div>
+
+    <div class="summary">
+      <div class="row"><span>Shares you get</span><b>152.3 Yes</b></div>
+      <div class="row"><span>Average price</span><b>65.7¢</b></div>
+      <div class="row"><span>Price impact</span><b>1.7¢</b></div>
+      <div class="row"><span>Max slippage</span><span class="slip"><u>1%</u><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#686d7d" stroke-width="2.2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span></div>
+      <div class="hr" style="margin:4px 0"></div>
+      <div class="row payout"><span>If Yes wins, you get</span><b>$152.30</b></div>
+    </div>
+
+    <button class="btn btn-yes-solid cta">Buy Yes for 100 USDC</button>
+    <p class="fine">You’ll see a full summary before your wallet asks you to sign.</p>
+  </aside>
+</main>
+
+<script>
+  // Full chart: gridlines, y labels, line, area, hover marker
+  const el = document.getElementById("chart");
+  const W = el.clientWidth - 44, H = el.clientHeight - 26;
+  const pts = series(11, 120, 0.41, 0.64, 0.03);
+  const d = linePath(pts, W, H, 0);
+  const grid = [0, 25, 50, 75, 100].map((v) => {
+    const y = (1 - v / 100) * H;
+    return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#e2e4ea" ${v === 50 ? "" : 'stroke-dasharray="3 5"'}/>
+            <text x="${W + 10}" y="${y + 4}" font-size="12" fill="#9a9eab">${v}%</text>`;
+  }).join("");
+  const xs = ["Nov 19", "Nov 26", "Dec 3", "Dec 10", "Dec 17"].map((t, i) =>
+    `<text x="${(i / 4) * W}" y="${H + 22}" font-size="12" fill="#9a9eab" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}">${t}</text>`).join("");
+  const hi = 70, hx = (hi / 119) * W, hy = (1 - pts[hi]) * H;
+  el.innerHTML = `<svg width="${W + 44}" height="${H + 26}" style="overflow:visible">
+    ${grid}${xs}
+    <path d="${d} L${W},${H} L0,${H} Z" fill="#2E4BF5" opacity=".07"/>
+    <path d="${d}" fill="none" stroke="#2E4BF5" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="${hx}" x2="${hx}" y1="0" y2="${H}" stroke="#161821" stroke-opacity=".25"/>
+    <circle cx="${hx}" cy="${hy}" r="5.5" fill="#fff" stroke="#2E4BF5" stroke-width="2.5"/>
+    <circle cx="${W}" cy="${(1 - pts[119]) * H}" r="4" fill="#2E4BF5"/>
+  </svg>
+  <div class="tip" style="left:${hx + 12}px;top:${hy - 60}px">Dec 6, 14:00<br><b>${Math.round(pts[hi] * 100)}%</b> Yes</div>`;
+
+  const acts = [
+    ["#2e4bf5", "9aF2…kQ1", "bought", "Yes", "250.0 shares", "$161.20", "2m"],
+    ["#cf3b68", "Hn7d…p8Z", "bought", "No", "80.0 shares", "$28.96", "9m"],
+    ["#2e4bf5", "3sLx…Wm4", "sold", "Yes", "40.0 shares", "$25.44", "21m"],
+    ["#2e4bf5", "Bq9c…T2e", "bought", "Yes", "1,200.0 shares", "$752.40", "38m"],
+  ];
+  document.getElementById("acts").innerHTML = acts.map(([c, w, v, o, s, a, t]) => `
+    <div class="act">
+      <span class="mini" style="background:${c};opacity:.15"></span>
+      <span class="who"><b>${w}</b> ${v} <b style="color:${c}">${o}</b>, ${s}</span>
+      <span class="amt">${a}</span><span class="ago">${t} ago</span>
+    </div>`).join("");
+</script>
+</body>
+</html>

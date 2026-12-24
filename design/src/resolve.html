@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Resolution</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shared.js"></script>
+<style>
+  .wrap { padding: 28px 40px 48px; display: grid; grid-template-columns: 1fr 400px; gap: 28px; align-items: start; }
+  .crumbs { grid-column: 1 / -1; font-size: 14px; color: var(--slate); display: flex; gap: 8px; }
+  .crumbs b { color: var(--ink); font-weight: 500; }
+  .left { display: grid; gap: 24px; }
+  .right { display: grid; gap: 24px; }
+
+  .title h1 { font-size: 38px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 650; margin: 14px 0 0; max-width: 24ch; }
+
+  /* Lifecycle stepper */
+  .stepper { padding: 28px 32px; }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); position: relative; }
+  .steps::before { content: ""; position: absolute; left: 16px; right: calc(20% - 16px); top: 15px; height: 2px; background: var(--line); }
+  .steps .fill { position: absolute; left: 16px; width: calc(50% - 16px); top: 15px; height: 2px; background: var(--ink); }
+  .step { position: relative; display: grid; gap: 4px; padding-right: 12px; }
+  .bullet { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); border: 2px solid var(--line); margin-bottom: 12px; font-weight: 700; font-size: 13px; color: var(--faint); }
+  .step.done .bullet { background: var(--ink); border-color: var(--ink); }
+  .step.now .bullet { border-color: var(--amber); background: var(--amber-soft); box-shadow: 0 0 0 5px rgba(183,121,31,.12); }
+  .step.now .bullet i { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
+  .step b { font-size: 15px; font-weight: 600; }
+  .step span { font-size: 13px; color: var(--slate); }
+  .step.now b { color: var(--amber); }
+  .step.later b { color: var(--slate); font-weight: 500; }
+
+  /* Proposal: the hero of this screen */
+  .proposal { padding: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .answer .num { font-size: 120px; color: var(--yes); }
+  .answer p { font-size: 15px; color: var(--slate); margin-top: 10px; max-width: 34ch; }
+  .clock { border-left: 1px solid var(--line); padding-left: 32px; display: flex; flex-direction: column; justify-content: space-between; }
+  .clock .num { font-size: 76px; letter-spacing: 0; }
+  .clock .num small { font-size: 0.5em; color: var(--faint); font-weight: 600; margin: 0 2px; }
+  .clock .units { display: flex; gap: 46px; font-size: 12.5px; color: var(--slate); margin-top: 8px; padding-left: 4px; }
+  .track { height: 6px; background: var(--fog); border-radius: 3px; margin-top: 18px; overflow: hidden; }
+  .track i { display: block; height: 100%; width: 70%; background: var(--amber); border-radius: 3px; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; grid-column: 1 / -1; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--slate); }
+  .facts b { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
+  .facts a { color: var(--yes-ink); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--yes-soft); }
+
+  .log { padding: 24px 24px 10px; }
+  .log h2, .box h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  .ev { display: grid; grid-template-columns: 12px 1fr auto; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; align-items: center; }
+  .ev:first-of-type { border-top: 0; }
+  .ev i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+  .ev .what b { font-weight: 600; }
+  .ev .what span { color: var(--slate); }
+  .ev .when { color: var(--faint); font-size: 13px; text-align: right; }
+  .ev .when a { color: var(--slate); display: block; font-size: 12.5px; }
+
+  .box { padding: 24px; display: grid; gap: 16px; }
+  .box p { font-size: 14px; color: #3b3f4d; line-height: 1.55; }
+  .outcomes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pick { height: 52px; border-radius: 14px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--slate); }
+  .pick.sel { border-color: var(--no); background: var(--no-soft); color: var(--no-ink); box-shadow: 0 0 0 3px rgba(207,59,104,.1); }
+  .pick.off { background: var(--fog); color: var(--faint); border-style: dashed; }
+  .terms { display: grid; gap: 10px; font-size: 14px; }
+  .terms .row span:first-child { color: var(--slate); }
+  .terms .row b { font-weight: 600; }
+  .btn-dispute { width: 100%; height: 54px; background: var(--paper); color: var(--no-ink); border: 1.5px solid var(--no); font-size: 16px; }
+
+  .redeem .big { display: flex; align-items: baseline; gap: 10px; }
+  .redeem .big .num { font-size: 52px; }
+  .redeem .cta { width: 100%; height: 54px; }
+  .note { font-size: 13px; color: var(--slate); display: flex; gap: 8px; align-items: center; }
+  .step.now.blue .bullet { border-color: var(--yes); background: var(--yes-soft); box-shadow: 0 0 0 5px rgba(46,75,245,.12); }
+  .step.now.blue .bullet i { background: var(--yes); }
+  .step.now.blue b { color: var(--yes-ink); }
+  .step.now.red .bullet { border-color: var(--no); background: var(--no-soft); box-shadow: 0 0 0 5px rgba(207,59,104,.12); }
+  .step.now.red .bullet i { background: var(--no); }
+  .step.now.red b { color: var(--no-ink); }
+  .chip-no { background: var(--no-soft); color: var(--no-ink); }
+  .vs { display: grid; gap: 6px; }
+  .vs .num { font-size: 120px; color: var(--no); }
+  .next { display: grid; gap: 14px; counter-reset: n; }
+  .next div { display: grid; grid-template-columns: 26px 1fr; gap: 12px; font-size: 14px; line-height: 1.5; color: #3b3f4d; }
+  .next div::before { counter-increment: n; content: counter(n); width: 26px; height: 26px; border-radius: 50%; background: var(--fog); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+</style>
+</head>
+<body>
+<script>document.write(nav("Resolve"))</script>
+
+<main class="wrap">
+  <div class="crumbs"><span>Resolve</span><span>/</span><b>Fed holds rates in December</b></div>
+
+  <div class="left">
+    <section class="title">
+      <div style="display:flex;gap:8px">
+        <span class="chip" style="background:#fff;border:1px solid var(--line)">Economy</span>
+        <span class="chip chip-amber" id="status"><span class="dot"></span>Challenge window open</span>
+      </div>
+      <h1>Will the Fed hold rates at its December 2026 meeting?</h1>
+    </section>
+
+    <section class="panel stepper">
+      <div class="steps" id="steps">
+        <div class="fill"></div>
+        <div class="step done"><div class="bullet"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></div><b>Closed</b><span>Dec 17, 19:00</span></div>
+        <div class="step done"><div class="bullet"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></div><b>Proposed</b><span>Dec 17, 21:42</span></div>
+        <div class="step now"><div class="bullet"><i></i></div><b>Challenge</b><span>Ends Dec 19, 21:42</span></div>
+        <div class="step later"><div class="bullet">4</div><b>Final</b><span>If nobody disputes</span></div>
+        <div class="step later"><div class="bullet">5</div><b>Redeem</b><span>Winners claim USDC</span></div>
+      </div>
+    </section>
+
+    <section class="panel proposal">
+      <div class="answer">
+        <span class="hint" id="ans-label">Proposed answer</span>
+        <div class="num" style="margin-top:6px">Yes</div>
+        <p>The Fed kept the target range at 3.75–4.00% in its statement on December 17, 2026.</p>
+      </div>
+      <div class="clock" id="clock">
+        <div>
+          <span class="hint">Becomes final in</span>
+          <div class="num" style="margin-top:10px">14<small>h</small> 22<small>m</small> 08<small>s</small></div>
+          <div class="track"><i></i></div>
+        </div>
+        <p class="hint" style="margin-top:16px">If nobody disputes before the window ends, Yes becomes the final result and winners can redeem.</p>
+      </div>
+      <div class="facts" id="facts">
+        <div><b>9aF2…kQ1</b>Proposed by</div>
+        <div><b>500 USDC</b>Proposer’s bond</div>
+        <div><b>48 hours</b>Challenge window</div>
+        <div><b><a>Fed statement</a></b>Evidence</div>
+      </div>
+    </section>
+
+    <section class="panel log">
+      <h2 style="margin-bottom:6px">History</h2>
+      <div id="log-new"></div>
+      <div class="ev"><i style="background:var(--amber)"></i><span class="what"><b>Challenge window opened</b> <span>48 hours to dispute</span></span><span class="when">Dec 17, 21:42<a>4kTz…9wQe</a></span></div>
+      <div class="ev"><i></i><span class="what"><b>9aF2…kQ1 proposed Yes</b> <span>with a 500 USDC bond</span></span><span class="when">Dec 17, 21:42<a>4kTz…9wQe</a></span></div>
+      <div class="ev"><i></i><span class="what"><b>Trading closed</b> <span>Final price 93% Yes, $842K volume</span></span><span class="when">Dec 17, 19:00<a>2Hbn…Lp7s</a></span></div>
+      <div class="ev"><i></i><span class="what"><b>Market created</b> <span>by Hn7d…p8Z with 5,000 USDC liquidity</span></span><span class="when">Oct 2, 10:15<a>8Yqa…c3Fd</a></span></div>
+    </section>
+  </div>
+
+  <div class="right">
+    <section class="panel box redeem" id="redeem">
+      <h2>Your position</h2>
+      <div class="big"><span class="num yes">300</span><span class="muted">Yes shares</span></div>
+      <div class="terms">
+        <div class="row"><span>If Yes is final</span><b style="color:var(--ok)">You redeem $300.00</b></div>
+        <div class="row"><span>If No is final</span><b>You redeem $0.00</b></div>
+      </div>
+      <button class="btn btn-disabled cta">Redeem $300.00</button>
+      <span class="note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Redeem opens when the result is final.</span>
+    </section>
+
+    <section class="panel box" id="dispute">
+      <h2>Think the answer is wrong?</h2>
+      <p>Post a bond equal to the proposer’s to send this market to the arbiter. If the arbiter agrees with you, you get your bond back plus the proposer’s bond, minus a 10% fee. If not, you lose your bond.</p>
+      <div>
+        <span class="label">The correct answer is</span>
+        <div class="outcomes"><div class="pick off">Yes (proposed)</div><div class="pick sel">No</div></div>
+      </div>
+      <div class="hr"></div>
+      <div class="terms">
+        <div class="row"><span>Your bond</span><b>500 USDC</b></div>
+        <div class="row"><span>If you’re right</span><b style="color:var(--ok)">+450 USDC</b></div>
+        <div class="row"><span>If you’re wrong</span><b style="color:var(--no-ink)">−500 USDC</b></div>
+      </div>
+      <button class="btn btn-dispute">Dispute with 500 USDC bond</button>
+    </section>
+  </div>
+</main>
+<script>
+const state = new URLSearchParams(location.search).get("state");
+const $ = (id) => document.getElementById(id);
+const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>';
+const step = (cls, bullet, b, span) => `<div class="step ${cls}"><div class="bullet">${bullet}</div><b>${b}</b><span>${span}</span></div>`;
+const ev = (dot, what, sub, when, sig) => `<div class="ev"><i style="background:${dot}"></i><span class="what"><b>${what}</b> <span>${sub}</span></span><span class="when">${when}<a>${sig}</a></span></div>`;
+
+if (state === "final") {
+  $("status").className = "chip chip-ok";
+  $("status").innerHTML = '<span class="dot"></span>Final: Yes';
+  $("steps").innerHTML = '<div class="fill" style="width:80%"></div>' +
+    step("done", CHECK, "Closed", "Dec 17, 19:00") + step("done", CHECK, "Proposed", "Dec 17, 21:42") +
+    step("done", CHECK, "Challenge", "No disputes") + step("done", CHECK, "Final", "Dec 19, 21:42") +
+    step("now blue", "<i></i>", "Redeem", "Open now");
+  $("ans-label").textContent = "Final answer";
+  $("clock").innerHTML = `<div><span class="hint">Final since</span>
+      <div class="num" style="margin-top:10px;font-size:64px">Dec 19, 21:42</div></div>
+      <p class="hint" style="margin-top:16px">Nobody disputed during the 48-hour window. Each Yes share now redeems for $1.00 in USDC.</p>`;
+  $("facts").innerHTML = `<div><b>9aF2…kQ1</b>Proposed by</div><div><b>500 USDC</b>Bond returned to proposer</div>
+      <div><b>$1.00</b>Per winning share</div><div><b><a>Fed statement</a></b>Evidence</div>`;
+  $("log-new").innerHTML = ev("var(--ok)", "Result became final", "Yes, no disputes", "Dec 19, 21:42", "7Rxm…Ae2k");
+  $("redeem").innerHTML = `<h2>Your position</h2>
+      <div class="big"><span class="num yes">300</span><span class="muted">Yes shares</span></div>
+      <div class="terms"><div class="row"><span>Each share redeems for</span><b>$1.00</b></div>
+      <div class="row"><span>You receive</span><b style="color:var(--ok)">300.00 USDC</b></div></div>
+      <button class="btn btn-yes-solid cta">Redeem $300.00</button>
+      <span class="note">Your 300 Yes shares are burned and the USDC goes to your wallet.</span>`;
+  $("dispute").remove();
+}
+
+if (state === "disputed") {
+  $("status").className = "chip chip-no";
+  $("status").innerHTML = '<span class="dot"></span>Disputed, arbiter reviewing';
+  $("steps").innerHTML = '<div class="fill"></div>' +
+    step("done", CHECK, "Closed", "Dec 17, 19:00") + step("done", CHECK, "Proposed", "Dec 17, 21:42") +
+    step("now red", "<i></i>", "Disputed", "Dec 18, 09:15") + step("later", "4", "Final", "After the ruling") +
+    step("later", "5", "Redeem", "Winners claim USDC");
+  $("clock").innerHTML = `<div class="vs"><span class="hint">Disputed answer</span><div class="num">No</div>
+      <p class="hint" style="max-width:36ch;font-size:15px">The statement announced a 0.25% cut, effective January 2. The meeting itself did not hold rates.</p></div>`;
+  $("facts").innerHTML = `<div><b>9aF2…kQ1 for Yes</b>500 USDC bond</div><div><b>Qe4r…m9V for No</b>500 USDC bond</div>
+      <div><b>Admin multisig, 3 of 5</b>Arbiter</div><div><b>By Dec 21, 09:15</b>Ruling expected</div>`;
+  $("log-new").innerHTML = ev("var(--no)", "Qe4r…m9V disputed", "answered No with a 500 USDC bond", "Dec 18, 09:15", "5Ncv…Ht1b");
+  $("redeem").querySelector(".note").lastChild.textContent = "Redeem opens after the arbiter rules.";
+  $("dispute").innerHTML = `<h2>What happens next</h2>
+      <div class="next">
+        <div><span>The arbiter reviews the evidence from both sides. Trading stays closed.</span></div>
+        <div><span>The side the arbiter agrees with gets its bond back plus the other bond, minus a 10% fee: 950 USDC in total.</span></div>
+        <div><span>The arbiter’s answer becomes final right away, with no second challenge window.</span></div>
+        <div><span>Holders of the winning outcome can redeem.</span></div>
+      </div>`;
+}
+</script>
+</body>
+</html>

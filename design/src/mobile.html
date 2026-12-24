@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Mobile</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shared.js"></script>
+<style>
+  body { padding: 56px 0 0; }
+  .stage { display: flex; justify-content: center; gap: 56px; }
+  .col { display: grid; gap: 18px; justify-items: center; }
+  .cap { font-size: 14px; color: var(--slate); font-weight: 500; }
+  .phone {
+    width: 390px; height: 844px; border-radius: 48px; background: var(--fog); position: relative; overflow: hidden;
+    box-shadow: 0 0 0 10px #161821, 0 30px 60px rgba(22, 24, 33, 0.18);
+  }
+  .status { height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 34px; font-size: 15px; font-weight: 600; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 120px; height: 34px; border-radius: 20px; background: #161821; }
+  .scr { padding: 0 18px; }
+
+  /* 1. list */
+  .mtop { display: flex; justify-content: space-between; align-items: center; padding: 8px 0 14px; }
+  .brand { font-size: 19px; }
+  .msearch { height: 44px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--faint); font-size: 14.5px; }
+  .mtabs { display: flex; gap: 6px; margin: 14px -18px 16px; padding: 0 18px; overflow: hidden; }
+  .mtabs .tab { height: 34px; font-size: 13.5px; flex: none; }
+  .feat { padding: 18px; }
+  .feat h2 { font-size: 19px; line-height: 1.22; letter-spacing: -0.02em; font-weight: 650; margin: 10px 0 12px; }
+  .feat .big { display: flex; align-items: flex-end; gap: 10px; }
+  .feat .big .num { font-size: 68px; color: var(--yes); }
+  .feat .big span:last-child { font-size: 13.5px; color: var(--slate); padding-bottom: 6px; }
+  .feat .btns, .mcard .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .feat .btn, .mcard .btn { height: 44px; font-size: 14.5px; }
+  .mcard { padding: 16px; margin-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; }
+  .mcard .q { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .mcard .num { font-size: 34px; text-align: right; }
+  .mcard .meta { font-size: 12.5px; color: var(--slate); }
+  .mcard .split { grid-column: 1 / -1; margin-top: 10px; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--paper); border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding-top: 10px; font-size: 11.5px; color: var(--faint); }
+  .tabbar div { display: grid; justify-items: center; gap: 4px; }
+  .tabbar .on { color: var(--ink); font-weight: 600; }
+
+  /* 2. detail */
+  .bar2 { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 12px; }
+  .round { width: 40px; height: 40px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; }
+  .d-title { font-size: 23px; line-height: 1.18; letter-spacing: -0.025em; font-weight: 650; margin: 8px 0 14px; }
+  .d-read { display: flex; align-items: flex-end; gap: 10px; }
+  .d-read .num { font-size: 76px; color: var(--yes); }
+  .d-read div { padding-bottom: 6px; font-size: 13.5px; }
+  .d-read b { display: block; font-weight: 600; }
+  #mchart { height: 150px; margin: 14px 0 6px; }
+  .range { display: flex; justify-content: space-between; background: var(--paper); border: 1px solid var(--line); padding: 3px; border-radius: 999px; }
+  .range span { flex: 1; text-align: center; padding: 6px 0; border-radius: 999px; font-size: 13px; color: var(--slate); }
+  .range .on { background: var(--ink); color: #fff; }
+  .d-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; font-size: 12.5px; color: var(--slate); }
+  .d-facts > div { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .d-facts b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; }
+  .buybar { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); padding: 14px 18px 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .buybar .btn { height: 52px; font-size: 15.5px; }
+  .toast { position: absolute; top: 58px; left: 14px; right: 14px; background: var(--ink); color: #fff; border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; font-size: 13.5px; box-shadow: 0 12px 30px rgba(22,24,33,.25); }
+  .toast .ok { width: 32px; height: 32px; border-radius: 50%; background: var(--ok); display: grid; place-items: center; }
+  .toast b { display: block; font-size: 14.5px; font-weight: 600; }
+  .toast span { color: #b9bcc8; }
+  .toast a { color: #fff; font-weight: 600; font-size: 13px; }
+
+  /* 3. sheet */
+  .dim { position: absolute; inset: 0; background: rgba(22,24,33,.42); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 28px 28px 0 0; padding: 10px 20px 34px; display: grid; gap: 16px; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); justify-self: center; }
+  .sheet h3 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+  .sheet .sub { font-size: 13.5px; color: var(--slate); margin-top: -12px; }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pick div { height: 56px; border-radius: 14px; border: 1.5px solid var(--line); display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-weight: 600; }
+  .pick .num { font-size: 26px; }
+  .pick .y { border-color: var(--yes); background: var(--yes-soft); color: var(--yes-ink); }
+  .pick .n { color: var(--no-ink); }
+  .amt { text-align: center; padding: 6px 0 0; }
+  .amt .num { font-size: 72px; }
+  .amt .num small { font-size: 22px; color: var(--slate); font-stretch: 100%; font-weight: 600; margin-left: 6px; }
+  .amt .hint { display: block; margin-top: 6px; }
+  .quick { display: flex; gap: 8px; }
+  .quick span { flex: 1; text-align: center; height: 36px; line-height: 36px; border-radius: 999px; background: var(--fog); font-size: 13.5px; font-weight: 500; color: var(--slate); }
+  .sum { display: grid; gap: 9px; font-size: 14px; padding: 14px 16px; border-radius: 16px; background: var(--fog); }
+  .sum .row span:first-child { color: var(--slate); }
+  .sum .row b { font-weight: 600; }
+  .sheet .cta { height: 56px; font-size: 16px; width: 100%; }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- 1. Markets -->
+  <div class="col">
+    <div class="phone">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="scr">
+        <div class="mtop"><div class="brand" style="display:flex;gap:8px;align-items:center;font-weight:700;letter-spacing:-.02em"><script>document.write(LOGO(24))</script>Foresight</div><span class="avatar" style="width:34px;height:34px"></span></div>
+        <div class="msearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search markets</div>
+        <div class="mtabs"><span class="tab active">Trending</span><span class="tab outline">Crypto</span><span class="tab outline">Sports</span><span class="tab outline">Politics</span><span class="tab outline">Economy</span></div>
+        <article class="panel feat">
+          <div style="display:flex;gap:6px"><span class="chip">Crypto</span><span class="chip">Closes Mar 31</span></div>
+          <h2>Will SOL close above $300 on March 31, 2027?</h2>
+          <div class="big"><span class="num">64%</span><span>chance of Yes</span></div>
+          <div class="btns"><button class="btn btn-yes-solid">Yes <span class="price">64¢</span></button><button class="btn btn-no">No <span class="price">36¢</span></button></div>
+        </article>
+        <article class="panel mcard">
+          <span class="q">Will the Fed hold rates at Wednesday’s meeting?</span><span class="num">81%</span>
+          <span class="meta" style="color:var(--amber);font-weight:600">3 days left</span><span></span>
+          <div class="split"><span class="y" style="flex:81"></span><span class="n" style="flex:19"></span></div>
+        </article>
+        <article class="panel mcard">
+          <span class="q">Will the Lakers make the 2027 playoffs?</span><span class="num">71%</span>
+          <span class="meta">$198K volume</span><span></span>
+          <div class="split"><span class="y" style="flex:71"></span><span class="n" style="flex:29"></span></div>
+        </article>
+      </div>
+      <div class="tabbar">
+        <div class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Markets</div>
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Portfolio</div>
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/></svg>Resolve</div>
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create</div>
+      </div>
+    </div>
+    <span class="cap">Markets</span>
+  </div>
+
+  <!-- 2. Market detail, trade just confirmed -->
+  <div class="col">
+    <div class="phone">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="scr">
+        <div class="bar2">
+          <span class="round"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#161821" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></span>
+          <span class="round"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#161821" stroke-width="2"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/></svg></span>
+        </div>
+        <span class="chip" style="background:#fff;border:1px solid var(--line)">Crypto</span>
+        <h1 class="d-title">Will SOL close above $300 on March 31, 2027?</h1>
+        <div class="d-read"><span class="num">64%</span><div><b>chance of Yes</b><span style="color:var(--ok);font-weight:600">+5.2 today</span></div></div>
+        <div id="mchart"></div>
+        <div class="range"><span>1D</span><span>1W</span><span class="on">1M</span><span>3M</span><span>All</span></div>
+        <div class="d-facts">
+          <div><b style="color:var(--yes)">564 Yes</b>Your shares</div>
+          <div><b>$1.24M</b>Volume</div>
+        </div>
+        <div class="panel" style="margin-top:12px;padding:14px 16px;border-radius:14px;font-size:13.5px;line-height:1.5;color:#3b3f4d">
+          <b style="display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px">How this resolves</b>
+          Yes if the Pyth SOL/USD price is above $300.00 at 16:00 UTC on March 31, 2027.
+        </div>
+      </div>
+      <div class="toast">
+        <span class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div><b>Bought 152.3 Yes shares</b><span>Paid 100.00 USDC</span></div>
+        <a>View</a>
+      </div>
+      <div class="buybar"><button class="btn btn-yes-solid">Buy Yes <span class="price">64¢</span></button><button class="btn btn-no">Buy No <span class="price">36¢</span></button></div>
+    </div>
+    <span class="cap">Market, after a trade confirms</span>
+  </div>
+
+  <!-- 3. Buy sheet -->
+  <div class="col">
+    <div class="phone">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="scr">
+        <div class="bar2"><span class="round"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#161821" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></span></div>
+        <h1 class="d-title">Will SOL close above $300 on March 31, 2027?</h1>
+        <div class="d-read"><span class="num">64%</span></div>
+      </div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h3>Buy</h3>
+        <p class="sub">SOL above $300 on March 31, 2027</p>
+        <div class="pick"><div class="y">Yes <span class="num">64¢</span></div><div class="n">No <span class="num">36¢</span></div></div>
+        <div class="amt"><span class="num">100<small>USDC</small></span><span class="hint">Balance 1,240.50 USDC</span></div>
+        <div class="quick"><span>+10</span><span>+50</span><span>+100</span><span>Max</span></div>
+        <div class="sum">
+          <div class="row"><span>Shares you get</span><b>152.3 Yes</b></div>
+          <div class="row"><span>Average price</span><b>65.7¢</b></div>
+          <div class="row"><span>If Yes wins, you get</span><b style="color:var(--ok)">$152.30</b></div>
+        </div>
+        <button class="btn btn-yes-solid cta">Review trade</button>
+      </div>
+    </div>
+    <span class="cap">Buy sheet</span>
+  </div>
+</div>
+
+<script>
+  const el = document.getElementById("mchart");
+  const W = el.clientWidth, H = el.clientHeight;
+  const pts = series(11, 80, 0.41, 0.64, 0.035);
+  const d = linePath(pts, W, H, 0);
+  el.innerHTML = `<svg width="${W}" height="${H}">
+    <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#e2e4ea" stroke-dasharray="3 5"/>
+    <path d="${d} L${W},${H} L0,${H} Z" fill="#2E4BF5" opacity=".07"/>
+    <path d="${d}" fill="none" stroke="#2E4BF5" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="${W - 3}" cy="${(1 - pts[79]) * H}" r="4" fill="#2E4BF5"/></svg>`;
+</script>
+</body>
+</html>

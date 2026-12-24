@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Markets</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shared.js"></script>
+<style>
+  .wrap { padding: 36px 40px 48px; display: grid; gap: 28px; }
+  .top { display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+
+  .feature { padding: 32px 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .feature h1 { font-size: 34px; line-height: 1.12; letter-spacing: -0.025em; font-weight: 650; margin: 14px 0 26px; max-width: 15ch; }
+  .big { display: flex; align-items: flex-end; gap: 16px; }
+  .big .num { font-size: 132px; color: var(--yes); }
+  .big .side { padding-bottom: 10px; }
+  .big .side b { display: block; font-size: 16px; font-weight: 600; }
+  .delta { color: var(--ok); font-weight: 600; font-size: 14px; }
+  .feature .actions { display: flex; gap: 10px; margin-top: 28px; }
+  .feature .actions .btn { height: 52px; padding: 0 24px; font-size: 16px; }
+  .feature .meta { display: flex; gap: 28px; margin-top: 28px; font-size: 13.5px; color: var(--slate); }
+  .feature .meta b { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
+  .chart-side { display: flex; flex-direction: column; }
+  .chart-side .spark { flex: 1; min-height: 220px; }
+  .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--faint); margin-top: 8px; }
+
+  .soon { padding: 24px 24px 8px; }
+  .soon h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  .soon-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .soon-item:first-of-type { border-top: 0; }
+  .soon-item .q { font-size: 14.5px; font-weight: 500; line-height: 1.35; }
+  .soon-item .num { font-size: 30px; text-align: right; grid-row: span 2; align-self: center; }
+  .soon-item .t { font-size: 12.5px; color: var(--amber); font-weight: 600; }
+
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .sort { font-size: 14px; color: var(--slate); display: flex; gap: 8px; align-items: center; }
+  .sort b { color: var(--ink); font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card { padding: 22px 22px 20px; display: flex; flex-direction: column; }
+  .card .head { display: flex; justify-content: space-between; align-items: center; }
+  .card .head .t { font-size: 12.5px; color: var(--slate); }
+  .card h3 { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; margin: 14px 0 18px; min-height: 44px; }
+  .prob { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+  .prob .num { font-size: 46px; }
+  .prob .lbl { font-size: 13.5px; color: var(--slate); }
+  .card .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+  .card .btns .btn { height: 42px; justify-content: space-between; padding: 0 16px; font-size: 14px; }
+  .card .foot { display: flex; justify-content: space-between; margin-top: 16px; font-size: 12.5px; color: var(--slate); }
+
+  .outcomes { display: grid; gap: 11px; margin-bottom: 2px; }
+  .oc { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 12px; font-size: 14px; }
+  .oc .track { height: 6px; background: var(--fog); border-radius: 3px; overflow: hidden; }
+  .oc .track i { display: block; height: 100%; background: var(--yes); border-radius: 3px; }
+  .oc .num { font-size: 22px; text-align: right; }
+</style>
+</head>
+<body>
+<script>document.write(nav("Markets", !location.search.includes("guest")))</script>
+
+<main class="wrap">
+  <section class="top">
+    <article class="panel feature">
+      <div>
+        <div style="display:flex;gap:8px">
+          <span class="chip">Crypto</span>
+          <span class="chip">Closes Mar 31, 2027</span>
+        </div>
+        <h1>Will SOL close above $300 on March 31, 2027?</h1>
+        <div class="big">
+          <span class="num">64%</span>
+          <div class="side"><b>chance of Yes</b><span class="delta">+5.2 today</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-yes-solid">Buy Yes <span class="price">64¢</span></button>
+          <button class="btn btn-no">Buy No <span class="price">36¢</span></button>
+        </div>
+        <div class="meta">
+          <div><b>$1.24M</b>Volume</div>
+          <div><b>$310K</b>Liquidity</div>
+          <div><b>Pyth SOL/USD</b>Resolves from</div>
+        </div>
+      </div>
+      <div class="chart-side">
+        <div class="spark" id="feat"></div>
+        <div class="axis"><span>Oct</span><span>Nov</span><span>Dec</span><span>Today</span></div>
+      </div>
+    </article>
+
+    <aside class="panel soon">
+      <h2>Ending soon</h2>
+      <div style="margin-top:8px">
+        <div class="soon-item"><span class="q">Will ETH trade above $6,000 at Friday’s close?</span><span class="num">22%</span><span class="t">2h 14m left</span></div>
+        <div class="soon-item"><span class="q">Will the Fed hold rates at Wednesday’s meeting?</span><span class="num">81%</span><span class="t">3 days left</span></div>
+        <div class="soon-item"><span class="q">Arsenal to beat Chelsea on Saturday?</span><span class="num">47%</span><span class="t">2 days left</span></div>
+        <div class="soon-item"><span class="q">Will Solana process 100M transactions on Dec 24?</span><span class="num">58%</span><span class="t">5 days left</span></div>
+        <div class="soon-item"><span class="q">Will gold close the year above $3,000/oz?</span><span class="num">91%</span><span class="t">12 days left</span></div>
+      </div>
+    </aside>
+  </section>
+
+  <div class="bar">
+    <div class="tabs">
+      <span class="tab active">Trending</span>
+      <span class="tab outline">Crypto</span>
+      <span class="tab outline">Sports</span>
+      <span class="tab outline">Politics</span>
+      <span class="tab outline">Economy</span>
+      <span class="tab outline">Ending soon</span>
+      <span class="tab outline">New</span>
+    </div>
+    <div class="sort">Sort by <b>Volume</b>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+  </div>
+
+  <section class="grid" id="grid"></section>
+</main>
+
+<script>
+  const binary = [
+    { cat: "Crypto", t: "Closes Jun 30", q: "Will Firedancer run on 30% of Solana stake by June 30, 2027?", p: 38, vol: "$286K" },
+    { cat: "Economy", t: "Closes Feb 12", q: "Will US CPI for January come in above 3.0%?", p: 29, vol: "$540K" },
+    { cat: "Sports", t: "Closes Apr 12", q: "Will the Lakers make the 2027 playoffs?", p: 71, vol: "$198K" },
+    { cat: "Crypto", t: "Closes Jun 30", q: "Will BTC trade above $250K before July 2027?", p: 17, vol: "$3.4M" },
+    { cat: "Politics", t: "Closes Dec 31", q: "Will the EU adopt the AI liability directive in 2027?", p: 44, vol: "$96K" },
+  ];
+  const card = (m) => `
+    <article class="panel card">
+      <div class="head"><span class="chip">${m.cat}</span><span class="t">${m.t}</span></div>
+      <h3>${m.q}</h3>
+      <div class="prob"><span class="num">${m.p}%</span><span class="lbl">chance of Yes</span></div>
+      <div class="split"><span class="y" style="flex:${m.p}"></span><span class="n" style="flex:${100 - m.p}"></span></div>
+      <div class="btns">
+        <button class="btn btn-yes">Yes <span class="price">${m.p}¢</span></button>
+        <button class="btn btn-no">No <span class="price">${100 - m.p}¢</span></button>
+      </div>
+      <div class="foot"><span>${m.vol} volume</span><span>Binary</span></div>
+    </article>`;
+  const multi = `
+    <article class="panel card">
+      <div class="head"><span class="chip">Sports</span><span class="t">Closes May 29</span></div>
+      <h3>Who will win the 2027 Champions League final?</h3>
+      <div class="outcomes">
+        ${[["Real Madrid", 24], ["Arsenal", 19], ["Bayern Munich", 15], ["PSG", 11], ["Any other club", 31]]
+          .map(([n, p]) => `<div class="oc"><span>${n}</span><span class="track"><i style="width:${p * 2.4}%"></i></span><span class="num">${p}%</span></div>`).join("")}
+      </div>
+      <div class="foot"><span>$2.1M volume</span><span>5 outcomes</span></div>
+    </article>`;
+  document.getElementById("grid").innerHTML =
+    card(binary[0]) + multi + card(binary[1]) + card(binary[2]) + card(binary[3]) + card(binary[4]);
+  sparkline(document.getElementById("feat"), 7, 0.42, 0.64);
+</script>
+</body>
+</html>

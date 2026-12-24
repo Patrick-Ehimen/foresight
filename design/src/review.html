@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foresight · Review trade</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  .scrim { position: fixed; inset: 0; background: rgba(22, 24, 33, 0.42); backdrop-filter: blur(2px); }
+  .modal {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 480px;
+    background: var(--paper); border-radius: 24px; padding: 28px; display: grid; gap: 22px;
+    box-shadow: 0 24px 64px rgba(22, 24, 33, 0.22);
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .top h2 { font-size: 21px; font-weight: 650; letter-spacing: -0.02em; }
+  .x { width: 34px; height: 34px; border-radius: 50%; background: var(--fog); display: grid; place-items: center; }
+  .market { font-size: 14px; color: var(--slate); margin-top: -12px; }
+  .swap { display: grid; grid-template-columns: 1fr 36px 1fr; align-items: center; gap: 8px; }
+  .leg { border-radius: 16px; background: var(--fog); padding: 16px 18px; }
+  .leg .hint { display: block; margin-bottom: 6px; }
+  .leg .num { font-size: 40px; }
+  .leg small { font-size: 14px; font-weight: 600; color: var(--slate); margin-left: 4px; }
+  .leg.get { background: var(--yes-soft); }
+  .leg.get .num, .leg.get small { color: var(--yes-ink); }
+  .arrow { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; background: #fff; }
+  .rows { display: grid; gap: 11px; font-size: 14px; }
+  .rows .row span:first-child { color: var(--slate); }
+  .rows .row b { font-weight: 600; }
+  .guard { display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; color: #3b3f4d; }
+  .guard b { color: var(--ink); }
+  .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  .actions .btn { height: 54px; font-size: 16px; }
+  .fine { font-size: 12.5px; color: var(--slate); text-align: center; margin-top: -8px; }
+</style>
+</head>
+<body>
+<iframe src="market.html" tabindex="-1"></iframe>
+<div class="scrim"></div>
+
+<div class="modal" role="dialog" aria-labelledby="t">
+  <div class="top">
+    <h2 id="t">Review your trade</h2>
+    <span class="x"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#686d7d" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+  </div>
+  <p class="market">Will SOL close above $300 on March 31, 2027?</p>
+
+  <div class="swap">
+    <div class="leg"><span class="hint">You pay</span><span class="num">100.00</span><small>USDC</small></div>
+    <span class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#161821" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <div class="leg get"><span class="hint">You get</span><span class="num">152.3</span><small>Yes shares</small></div>
+  </div>
+
+  <div class="rows">
+    <div class="row"><span>Average price</span><b>65.7¢ per share</b></div>
+    <div class="row"><span>If Yes wins</span><b style="color:var(--ok)">You get $152.30</b></div>
+    <div class="row"><span>If No wins</span><b>You get $0.00</b></div>
+    <div class="row"><span>Network fee</span><b>0.000005 SOL</b></div>
+  </div>
+
+  <div class="guard">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e4bf5" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+    <span><b>You won’t pay more than 66.4¢ a share.</b> If the price moves past that, or the trade isn’t confirmed within 60 seconds, it’s cancelled and you keep your USDC.</span>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-ghost">Cancel</button>
+    <button class="btn btn-yes-solid">Confirm in wallet</button>
+  </div>
+  <p class="fine">Your wallet will ask you to approve one transaction.</p>
+</div>
+</body>
+</html>
