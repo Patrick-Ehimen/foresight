@@ -1,8 +1,3 @@
-use anchor_lang::prelude::*;
+pub mod config;
 
-#[account]
-#[derive(InitSpace)]
-pub struct Counter {
-    pub count: u64,
-    pub authority: Pubkey,
-}
+pub use config::*;
