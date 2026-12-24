@@ -1,9 +1,17 @@
 use anchor_lang::prelude::*;
 
 #[error_code]
-pub enum ErrorCode {
-    #[msg("Only the counter authority can update this counter")]
-    Unauthorized,
-    #[msg("Counter has reached the maximum value")]
-    CounterOverflow,
+pub enum ForesightError {
+    #[msg("Only the program's upgrade authority can initialize the config")]
+    NotUpgradeAuthority,
+    #[msg("Only the config admin can do this")]
+    NotAdmin,
+    #[msg("Fee is above the maximum")]
+    FeeTooHigh,
+    #[msg("Bond is outside the allowed range")]
+    BondOutOfRange,
+    #[msg("Dispute window is outside the allowed range")]
+    DisputeWindowOutOfRange,
+    #[msg("Admin and treasury can't be the default public key")]
+    InvalidAddress,
 }

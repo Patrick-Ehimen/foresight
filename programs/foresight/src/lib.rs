@@ -1,5 +1,6 @@
 pub mod constants;
 pub mod error;
+pub mod events;
 pub mod instructions;
 pub mod state;
 
@@ -15,11 +16,16 @@ declare_id!("FttemToEFab8UokB75Hi3LXSfMTRArpRJT9HTFBzWAEj");
 pub mod foresight {
     use super::*;
 
-    pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
-        crate::instructions::initialize::handle_initialize(ctx)
+    /// Creates the global config. Upgrade authority only.
+    pub fn initialize_config(
+        ctx: Context<InitializeConfig>,
+        params: InitializeConfigParams,
+    ) -> Result<()> {
+        crate::instructions::initialize_config::handle_initialize_config(ctx, params)
     }
 
-    pub fn increment(ctx: Context<Increment>) -> Result<()> {
-        crate::instructions::increment::handle_increment(ctx)
+    /// Changes config values, and optionally the admin. Admin only.
+    pub fn update_config(ctx: Context<UpdateConfig>, params: UpdateConfigParams) -> Result<()> {
+        crate::instructions::update_config::handle_update_config(ctx, params)
     }
 }
