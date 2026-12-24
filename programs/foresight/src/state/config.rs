@@ -2,19 +2,6 @@ use anchor_lang::prelude::*;
 
 use crate::{constants::*, error::ForesightError};
 
-/// Checks that an account is a usable collateral mint.
-///
-/// Reads the fixed 82-byte SPL Token mint layout directly: decimals at byte 44,
-/// is_initialized at byte 45. The length check rules out token accounts (165
-/// bytes), which have the same owner.
-pub fn is_valid_collateral_mint(owner: &Pubkey, data: &[u8]) -> bool {
-    const MINT_LEN: usize = 82;
-    *owner == COLLATERAL_TOKEN_PROGRAM
-        && data.len() == MINT_LEN
-        && data[44] == COLLATERAL_DECIMALS
-        && data[45] == 1
-}
-
 /// Global protocol settings. One per program, at `["config"]`.
 #[account]
 #[derive(InitSpace, Debug, PartialEq, Eq)]
@@ -121,29 +108,6 @@ mod tests {
         }
         check(|c| c.admin = Pubkey::default(), Some(InvalidAddress));
         check(|c| c.treasury = Pubkey::default(), Some(InvalidAddress));
-    }
-
-    #[test]
-    fn collateral_mint_checks() {
-        let mut mint = [0u8; 82];
-        mint[44] = COLLATERAL_DECIMALS;
-        mint[45] = 1;
-        let owner = COLLATERAL_TOKEN_PROGRAM;
-        assert!(is_valid_collateral_mint(&owner, &mint));
-
-        assert!(!is_valid_collateral_mint(&Pubkey::new_unique(), &mint));
-        assert!(!is_valid_collateral_mint(&owner, &[]));
-        // Same owner and matching bytes, but the size of a token account.
-        let mut token_account = [0u8; 165];
-        token_account[..82].copy_from_slice(&mint);
-        assert!(!is_valid_collateral_mint(&owner, &token_account));
-
-        let mut wrong_decimals = mint;
-        wrong_decimals[44] = 9;
-        assert!(!is_valid_collateral_mint(&owner, &wrong_decimals));
-        let mut uninitialized = mint;
-        uninitialized[45] = 0;
-        assert!(!is_valid_collateral_mint(&owner, &uninitialized));
     }
 
     #[test]

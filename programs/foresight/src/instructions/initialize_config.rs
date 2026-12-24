@@ -1,11 +1,12 @@
 use anchor_lang::prelude::*;
+use anchor_spl::token::Mint;
 
 use crate::{
-    constants::CONFIG_SEED,
+    constants::{COLLATERAL_DECIMALS, CONFIG_SEED},
     error::ForesightError,
     events::ConfigInitialized,
     program::Foresight,
-    state::{is_valid_collateral_mint, Config},
+    state::Config,
 };
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -35,12 +36,14 @@ pub struct InitializeConfig<'info> {
         bump
     )]
     pub config: Account<'info, Config>,
-    /// CHECK: owner and mint layout are checked by `is_valid_collateral_mint`.
+    /// `token::Mint` only accepts the classic SPL Token program. Token-2022
+    /// extensions such as transfer fees or a permanent delegate could leave a
+    /// vault holding less than the program expects.
     #[account(
-        constraint = is_valid_collateral_mint(collateral_mint.owner, &collateral_mint.try_borrow_data()?)
+        constraint = collateral_mint.decimals == COLLATERAL_DECIMALS
             @ ForesightError::InvalidCollateralMint
     )]
-    pub collateral_mint: UncheckedAccount<'info>,
+    pub collateral_mint: Account<'info, Mint>,
     /// This program; proves that `program_data` belongs to it.
     #[account(
         constraint = program.programdata_address()? == Some(program_data.key())

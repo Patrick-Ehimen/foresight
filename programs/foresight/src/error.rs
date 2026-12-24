@@ -14,6 +14,16 @@ pub enum ForesightError {
     DisputeWindowOutOfRange,
     #[msg("Admin and treasury can't be the default public key")]
     InvalidAddress,
-    #[msg("Collateral must be an initialized SPL Token mint with 6 decimals")]
+    #[msg("The collateral mint must have 6 decimals")]
     InvalidCollateralMint,
+    #[msg("Outcome count is outside the allowed range")]
+    OutcomeCountOutOfRange,
+    #[msg("Liquidity is outside the allowed range")]
+    LiquidityOutOfRange,
+    #[msg("Close time is too soon or too far away")]
+    CloseTimeOutOfRange,
+    #[msg("Pass one outcome mint PDA per outcome, in order")]
+    InvalidOutcomeMints,
+    #[msg("Arithmetic overflow")]
+    MathOverflow,
 }
