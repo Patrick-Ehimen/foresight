@@ -70,7 +70,9 @@ pub fn required_deposit(liquidity: u64, outcome_count: u8) -> Result<u64> {
 ///
 /// `quantities` has one entry per outcome of the market, without padding.
 pub fn buy_cost(quantities: &[u64], liquidity: u64, outcome: usize, amount: u64) -> Result<u64> {
-    let after = with_quantity(quantities, outcome, |q| q.checked_add(amount))?;
+    let after = with_quantity(quantities, outcome, |q| {
+        q.checked_add(amount).ok_or(ForesightError::MathOverflow)
+    })?;
     let cost = cost(&after[..quantities.len()], liquidity)?
         .checked_add(trade_margin(liquidity)?)
         .and_then(|after| after.checked_sub(cost(quantities, liquidity).ok()?))
@@ -86,7 +88,10 @@ pub fn sell_proceeds(
     outcome: usize,
     amount: u64,
 ) -> Result<u64> {
-    let after = with_quantity(quantities, outcome, |q| q.checked_sub(amount))?;
+    let after = with_quantity(quantities, outcome, |q| {
+        q.checked_sub(amount)
+            .ok_or(ForesightError::InsufficientQuantity)
+    })?;
     let floor = cost(&after[..quantities.len()], liquidity)?
         .checked_add(trade_margin(liquidity)?)
         .ok_or(ForesightError::MathOverflow)?;
@@ -152,7 +157,7 @@ fn relative_exps(quantities: &[u64], liquidity: u64) -> Result<[u128; MAX_OUTCOM
 fn with_quantity(
     quantities: &[u64],
     outcome: usize,
-    change: impl FnOnce(u64) -> Option<u64>,
+    change: impl FnOnce(u64) -> std::result::Result<u64, ForesightError>,
 ) -> Result<[u64; MAX_OUTCOMES as usize]> {
     require!(
         quantities.len() <= usize::from(MAX_OUTCOMES),
@@ -161,7 +166,7 @@ fn with_quantity(
     require!(outcome < quantities.len(), ForesightError::InvalidOutcome);
     let mut after = [0; MAX_OUTCOMES as usize];
     after[..quantities.len()].copy_from_slice(quantities);
-    after[outcome] = change(after[outcome]).ok_or(ForesightError::MathOverflow)?;
+    after[outcome] = change(after[outcome])?;
     Ok(after)
 }
 
@@ -222,7 +227,10 @@ mod tests {
             Some(ForesightError::InvalidOutcome.into())
         );
         // More than was ever sold.
-        assert_eq!(sell_proceeds(&[5, 9], MIN_LIQUIDITY, 0, 6).err(), overflow);
+        assert_eq!(
+            sell_proceeds(&[5, 9], MIN_LIQUIDITY, 0, 6).err(),
+            Some(ForesightError::InsufficientQuantity.into())
+        );
         assert_eq!(
             buy_cost(&[u64::MAX, 0], MIN_LIQUIDITY, 0, 1).err(),
             overflow

@@ -204,7 +204,7 @@ pub fn setup_initialized() -> (LiteSVM, Keypair) {
     let (mut svm, admin) = setup();
     send(
         &mut svm,
-        init_ix(&admin.pubkey(), params(&admin.pubkey())),
+        init_ix(&admin.pubkey(), &admin.pubkey(), params()),
         &[&admin],
     )
     .unwrap();
@@ -243,19 +243,13 @@ pub fn assert_fails_with(result: Result<Vec<String>, Vec<String>>, expected: &st
     );
 }
 
-#[track_caller]
-pub fn assert_emits_event(logs: &[String]) {
-    assert!(logs.iter().any(|line| line.starts_with("Program data: ")));
-}
-
 pub fn load_config(svm: &LiteSVM) -> Config {
     let account = svm.get_account(&config_pda()).unwrap();
     Config::try_deserialize(&mut account.data.as_slice()).unwrap()
 }
 
-pub fn params(admin: &Pubkey) -> InitializeConfigParams {
+pub fn params() -> InitializeConfigParams {
     InitializeConfigParams {
-        admin: *admin,
         treasury: Pubkey::new_unique(),
         fee_bps: 100,
         default_bond: 50_000_000,
@@ -263,12 +257,13 @@ pub fn params(admin: &Pubkey) -> InitializeConfigParams {
     }
 }
 
-pub fn init_ix(authority: &Pubkey, params: InitializeConfigParams) -> Instruction {
-    init_ix_with_program_data(authority, params, program_data_pda(&foresight::id()))
+pub fn init_ix(authority: &Pubkey, admin: &Pubkey, params: InitializeConfigParams) -> Instruction {
+    init_ix_with_program_data(authority, admin, params, program_data_pda(&foresight::id()))
 }
 
 pub fn init_ix_with_program_data(
     authority: &Pubkey,
+    admin: &Pubkey,
     params: InitializeConfigParams,
     program_data: Pubkey,
 ) -> Instruction {
@@ -277,6 +272,7 @@ pub fn init_ix_with_program_data(
         &foresight::instruction::InitializeConfig { params }.data(),
         foresight::accounts::InitializeConfig {
             authority: *authority,
+            admin: *admin,
             config: config_pda(),
             collateral_mint: COLLATERAL_MINT,
             program: foresight::id(),

@@ -30,7 +30,7 @@ pub fn handle_sell(
 
     market.quantities[index] = market.quantities[index]
         .checked_sub(amount)
-        .ok_or(ForesightError::MathOverflow)?;
+        .ok_or(ForesightError::InsufficientQuantity)?;
 
     let accounts = &*ctx.accounts;
     // Burn first: it fails if the trader doesn't hold the tokens.

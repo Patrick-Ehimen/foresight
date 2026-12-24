@@ -10,7 +10,9 @@ use crate::{
 /// Changes config values. Only the current admin may call this.
 #[derive(Accounts)]
 pub struct UpdateConfig<'info> {
+    /// Must be the admin stored in `config`.
     pub admin: Signer<'info>,
+    /// The config to change.
     #[account(
         mut,
         seeds = [CONFIG_SEED],

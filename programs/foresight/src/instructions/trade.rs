@@ -18,39 +18,46 @@ use crate::{
 #[derive(Accounts)]
 #[instruction(outcome: u8)]
 pub struct Trade<'info> {
+    /// Owns both trader token accounts.
     pub trader: Signer<'info>,
+    /// Source of the collateral mint and the treasury.
     #[account(
         seeds = [CONFIG_SEED],
         bump = config.bump,
         has_one = collateral_mint @ ForesightError::InvalidCollateralMint
     )]
     pub config: Box<Account<'info, Config>>,
+    /// Must be open. Its quantities set the price and change with the trade.
     #[account(
         mut,
         seeds = [MARKET_SEED, market.creator.as_ref(), &market.market_id.to_le_bytes()],
         bump = market.bump
     )]
     pub market: Box<Account<'info, Market>>,
+    /// Must be the mint in `config`.
     pub collateral_mint: Box<Account<'info, token::Mint>>,
+    /// This market's collateral.
     #[account(
         mut,
         seeds = [VAULT_SEED, market.key().as_ref()],
         bump = market.vault_bump
     )]
     pub vault: Box<Account<'info, token::TokenAccount>>,
+    /// The mint of the traded outcome.
     #[account(
         mut,
         seeds = [OUTCOME_MINT_SEED, market.key().as_ref(), &[outcome]],
         bump = market.outcome_mint_bump(outcome)?
     )]
     pub outcome_mint: Box<InterfaceAccount<'info, token_interface::Mint>>,
+    /// Pays for a buy or receives the proceeds of a sale.
     #[account(
         mut,
         token::mint = collateral_mint,
         token::authority = trader
     )]
     pub trader_collateral: Box<Account<'info, token::TokenAccount>>,
-    /// Must exist already; clients create it in the same transaction.
+    /// Receives bought tokens or holds the ones to sell. Must exist already; clients create it in the same transaction.
     #[account(
         mut,
         token::mint = outcome_mint,

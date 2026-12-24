@@ -32,10 +32,16 @@ create_market → buy / sell → close_market → propose_outcome ─┬─ (no 
 
 Markets use the **logarithmic market scoring rule (LMSR)**, which supports any number of outcomes and always has liquidity. A constant-product maker (CPMM) is an option for binary markets.
 
-All on-chain math is fixed point (`u128` with 64 fractional bits), with no floats. The `exp` and `ln` approximations have documented error bounds, and property tests check two invariants:
+All on-chain math is fixed point (`u128` with 64 fractional bits), with no floats. A binary scale is less readable than the usual 1e18, but rescaling a product becomes a bit shift instead of a slow 128-bit division, and each step is about 18 times more precise. The `exp` and `ln` approximations have documented error bounds, and property tests check two invariants:
 
 - The outcome prices add up to 1, within a set tolerance.
 - The vault always holds enough collateral to cover the worst-case payout.
+
+### Collateral
+
+Every market, bond and payout uses one token, set when the `Config` is created and never changed, because existing vaults hold it. It must be a classic SPL Token mint with 6 decimals, such as USDC. Token-2022 mints are rejected: extensions like transfer fees could leave a vault holding less than it owes. Outcome tokens do use Token-2022, since the program controls those mints.
+
+One risk is accepted: an issuer that can freeze accounts, as USDC's can, could freeze a vault and block its payouts. Rejecting such mints would rule out USDC.
 
 ### Resolution
 

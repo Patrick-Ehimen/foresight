@@ -36,4 +36,6 @@ pub enum ForesightError {
     ZeroAmount,
     #[msg("Arithmetic overflow")]
     MathOverflow,
+    #[msg("Can't sell more tokens than the market has sold")]
+    InsufficientQuantity,
 }
