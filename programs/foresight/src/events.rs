@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::constants::MAX_OUTCOMES;
+use crate::{constants::MAX_OUTCOMES, state::Answer};
 
 #[event]
 pub struct ConfigInitialized {
@@ -68,4 +68,31 @@ pub struct OutcomeProposed {
     pub bond: u64,
     pub proposed_at: i64,
     pub dispute_deadline: i64,
+}
+
+#[event]
+pub struct OutcomeDisputed {
+    pub market: Pubkey,
+    pub disputer: Pubkey,
+    pub bond: u64,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct DisputeSettled {
+    pub market: Pubkey,
+    pub arbiter: Pubkey,
+    pub ruling: Answer,
+    pub proposer_payout: u64,
+    pub disputer_payout: u64,
+    pub fee: u64,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct MarketFinalized {
+    pub market: Pubkey,
+    /// The winning outcome.
+    pub outcome: u8,
+    pub timestamp: i64,
 }

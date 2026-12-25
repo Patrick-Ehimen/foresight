@@ -120,12 +120,7 @@ impl<'info> Trade<'info> {
 
     /// Runs a CPI with the market PDA's signer seeds.
     pub(crate) fn with_market_signer<T>(&self, cpi: impl FnOnce(&[&[&[u8]]]) -> T) -> T {
-        cpi(&[&[
-            MARKET_SEED,
-            self.market.creator.as_ref(),
-            &self.market.market_id.to_le_bytes(),
-            &[self.market.bump],
-        ]])
+        self.market.with_signer(cpi)
     }
 
     /// Emits `Traded`. Call after updating the market's quantities.

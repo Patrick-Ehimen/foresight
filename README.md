@@ -4,7 +4,7 @@ An on-chain prediction market on Solana, with a fast, minimal trading frontend.
 
 People create binary or multi-outcome markets and trade outcome tokens against an automated market maker. When a market resolves, holders of the winning outcome get paid. Resolution is optimistic: someone proposes the answer and posts a bond, anyone can dispute it within a set window, and the market finalizes once the window closes or the dispute is settled.
 
-> **Status: early development.** The Anchor workspace and the Next.js app are scaffolded, and markets can be created and traded. Markets can also be closed and an outcome proposed; disputes and finalizing are next. See [Roadmap](#roadmap).
+> **Status: early development.** The Anchor workspace and the Next.js app are scaffolded, and markets can be created and traded. Outcomes can be proposed, disputed and finalized. Payouts are next. See [Roadmap](#roadmap).
 
 ## How it works
 
@@ -23,7 +23,7 @@ create_market → buy / sell → close_market → propose_outcome ─┬─ (no 
 | `close_market` | After the close time, trading stops. |
 | `propose_outcome` | Anyone posts the answer with a bond, which starts the dispute window. |
 | `dispute` | Within the window, a challenger posts a matching bond and the question goes to the arbiter (an admin multisig in v1). |
-| `settle_dispute` | The arbiter rules. The losing side's bond goes to the winner, minus a fee. |
+| `settle_dispute` | The arbiter rules. The losing side's bond goes to the winner, minus a fee. If the arbiter rules the market invalid, both bonds are refunded and the market can only be cancelled. |
 | `finalize` | Marks the market Resolved, after an undisputed window or a settled dispute. |
 | `redeem` | Holders burn winning tokens for collateral. |
 | `cancel_market` | For invalid markets: refunds collateral pro rata. |
@@ -58,7 +58,7 @@ Every account is a PDA derived from stable seeds (for example `["market", creato
 | `Config` | Admin, fee (bps), default bond size, default dispute window, treasury, collateral mint |
 | `Market` | Creator, question hash, outcome mints, vault, AMM state, status, close time, resolution data |
 | `Proposal` | Proposer, proposed outcome, bond, dispute deadline |
-| `Dispute` | Disputer, bond, status |
+| `Dispute` | Disputer, bond, creation time |
 
 ## Stack
 
@@ -112,7 +112,7 @@ pnpm dev          # http://localhost:3000
 - [x] `Config` and `Market` accounts, and `create_market`
 - [x] Fixed-point math and LMSR, with property tests
 - [x] `buy` and `sell` with slippage checks
-- [ ] Close, propose, dispute, settle and finalize, with full lifecycle tests
+- [x] Close, propose, dispute, settle and finalize, with full lifecycle tests
 - [ ] `redeem` and `cancel_market`
 - [ ] Frontend: markets list, market detail and trading on devnet
 - [ ] Frontend: resolution screen

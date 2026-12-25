@@ -41,6 +41,8 @@ pub const OUTCOME_MINT_SEED: &[u8] = b"outcome";
 #[constant]
 pub const PROPOSAL_SEED: &[u8] = b"proposal";
 #[constant]
+pub const DISPUTE_SEED: &[u8] = b"dispute";
+#[constant]
 pub const BOND_VAULT_SEED: &[u8] = b"bond_vault";
 
 /// Creating a market makes one mint per outcome in a single transaction, and

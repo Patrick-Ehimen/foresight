@@ -1,6 +1,7 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, Mint, Token, TokenAccount, TransferChecked};
+use anchor_spl::token::{Mint, Token, TokenAccount};
 
+use super::bond::post_bond;
 use crate::{
     constants::*,
     error::ForesightError,
@@ -71,18 +72,13 @@ pub fn handle_propose_outcome(ctx: Context<ProposeOutcome>, outcome: u8) -> Resu
     let dispute_deadline = accounts.market.propose(outcome, now)?;
     let bond = accounts.market.bond;
 
-    token::transfer_checked(
-        CpiContext::new(
-            accounts.token_program.key(),
-            TransferChecked {
-                from: accounts.proposer_collateral.to_account_info(),
-                mint: accounts.collateral_mint.to_account_info(),
-                to: accounts.bond_vault.to_account_info(),
-                authority: accounts.proposer.to_account_info(),
-            },
-        ),
-        bond,
-        accounts.collateral_mint.decimals,
+    post_bond(
+        &accounts.market,
+        &accounts.proposer,
+        &accounts.proposer_collateral,
+        &accounts.bond_vault,
+        &accounts.collateral_mint,
+        &accounts.token_program,
     )?;
 
     accounts.proposal.set_inner(Proposal {

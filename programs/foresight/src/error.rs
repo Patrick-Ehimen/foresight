@@ -43,4 +43,16 @@ pub enum ForesightError {
     CloseTimeNotReached,
     #[msg("The market is not closed and awaiting a proposal")]
     MarketNotClosed,
+    #[msg("The market has no proposal open to dispute")]
+    MarketNotProposed,
+    #[msg("The dispute window has ended")]
+    DisputeWindowEnded,
+    #[msg("The dispute window has not ended yet")]
+    DisputeWindowNotEnded,
+    #[msg("The market has no dispute to settle")]
+    MarketNotDisputed,
+    #[msg("The market is not ready to finalize")]
+    MarketNotFinalizable,
+    #[msg("The market was ruled invalid, so it must be cancelled instead")]
+    MarketInvalid,
 }

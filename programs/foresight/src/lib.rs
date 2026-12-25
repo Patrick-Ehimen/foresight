@@ -70,4 +70,19 @@ pub mod foresight {
     pub fn propose_outcome(ctx: Context<ProposeOutcome>, outcome: u8) -> Result<()> {
         crate::instructions::propose_outcome::handle_propose_outcome(ctx, outcome)
     }
+
+    /// Disputes the proposed outcome within its window, matching the bond.
+    pub fn dispute(ctx: Context<DisputeOutcome>) -> Result<()> {
+        crate::instructions::dispute_outcome::handle_dispute(ctx)
+    }
+
+    /// Rules on a dispute and pays out the bonds. Admin only.
+    pub fn settle_dispute(ctx: Context<SettleDispute>, ruling: Answer) -> Result<()> {
+        crate::instructions::settle_dispute::handle_settle_dispute(ctx, ruling)
+    }
+
+    /// Resolves a market whose answer can no longer change. Anyone may call it.
+    pub fn finalize(ctx: Context<Finalize>) -> Result<()> {
+        crate::instructions::finalize::handle_finalize(ctx)
+    }
 }

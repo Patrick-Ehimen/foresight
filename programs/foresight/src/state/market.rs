@@ -7,10 +7,32 @@ pub enum MarketStatus {
     /// Trading, until `close_time`.
     Open,
     Closed,
+    /// Has a proposal that can be disputed until its deadline.
     Proposed,
+    /// Waiting for the arbiter.
     Disputed,
+    /// The arbiter has ruled and the bonds are paid. Next is `finalize`, or
+    /// `cancel_market` if the ruling was `Invalid`.
+    Settled,
     Resolved,
     Cancelled,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, InitSpace, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Answer {
+    /// The index of the winning outcome.
+    Outcome(u8),
+    /// The question has no right answer, for example because it is ambiguous.
+    /// Only the arbiter can say so.
+    Invalid,
+}
+
+/// The result of `Market::finalize`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Finalized {
+    pub outcome: u8,
+    /// What the bond vault still owes the proposer.
+    pub bond_refund: u64,
 }
 
 /// One market, at `["market", creator, market_id]`.
@@ -44,6 +66,10 @@ pub struct Market {
     pub bump: u8,
     pub vault_bump: u8,
     pub outcome_mint_bumps: [u8; MAX_OUTCOMES as usize],
+
+    /// Set once, by `settle_dispute` or an undisputed `finalize`. Only final
+    /// for payouts when the status is `Resolved` or `Cancelled`.
+    pub answer: Option<Answer>,
 }
 
 impl Market {
@@ -90,6 +116,66 @@ impl Market {
         self.status = MarketStatus::Proposed;
         Ok(deadline)
     }
+
+    /// Proposed to Disputed. Allowed strictly before `deadline`.
+    pub fn dispute(&mut self, deadline: i64, now: i64) -> Result<()> {
+        require!(
+            self.status == MarketStatus::Proposed,
+            ForesightError::MarketNotProposed
+        );
+        require!(now < deadline, ForesightError::DisputeWindowEnded);
+        self.status = MarketStatus::Disputed;
+        Ok(())
+    }
+
+    /// Disputed to Settled.
+    pub fn settle(&mut self, ruling: Answer) -> Result<()> {
+        require!(
+            self.status == MarketStatus::Disputed,
+            ForesightError::MarketNotDisputed
+        );
+        if let Answer::Outcome(outcome) = ruling {
+            require!(outcome < self.outcome_count, ForesightError::InvalidOutcome);
+        }
+        self.answer = Some(ruling);
+        self.status = MarketStatus::Settled;
+        Ok(())
+    }
+
+    /// Proposed or Settled to Resolved. An undisputed proposal wins from
+    /// `deadline` on, exactly when disputing stops; a ruling needs no wait.
+    pub fn finalize(&mut self, proposed: u8, deadline: i64, now: i64) -> Result<Finalized> {
+        let finalized = match (self.status, self.answer) {
+            (MarketStatus::Proposed, _) => {
+                require!(now >= deadline, ForesightError::DisputeWindowNotEnded);
+                Finalized {
+                    outcome: proposed,
+                    bond_refund: self.bond,
+                }
+            }
+            (MarketStatus::Settled, Some(Answer::Outcome(outcome))) => Finalized {
+                outcome,
+                bond_refund: 0,
+            },
+            (MarketStatus::Settled, Some(Answer::Invalid)) => {
+                return err!(ForesightError::MarketInvalid)
+            }
+            _ => return err!(ForesightError::MarketNotFinalizable),
+        };
+        self.answer = Some(Answer::Outcome(finalized.outcome));
+        self.status = MarketStatus::Resolved;
+        Ok(finalized)
+    }
+
+    /// Runs a CPI with the market PDA's signer seeds.
+    pub(crate) fn with_signer<T>(&self, cpi: impl FnOnce(&[&[&[u8]]]) -> T) -> T {
+        cpi(&[&[
+            MARKET_SEED,
+            self.creator.as_ref(),
+            &self.market_id.to_le_bytes(),
+            &[self.bump],
+        ]])
+    }
 }
 
 /// Checks the creator's choices. The outcome count is checked by
@@ -115,11 +201,12 @@ mod tests {
 
     const NOW: i64 = 1_800_000_000;
 
-    const ALL_STATUSES: [MarketStatus; 6] = [
+    const ALL_STATUSES: [MarketStatus; 7] = [
         MarketStatus::Open,
         MarketStatus::Closed,
         MarketStatus::Proposed,
         MarketStatus::Disputed,
+        MarketStatus::Settled,
         MarketStatus::Resolved,
         MarketStatus::Cancelled,
     ];
@@ -140,6 +227,7 @@ mod tests {
             bump: 255,
             vault_bump: 255,
             outcome_mint_bumps: [255; MAX_OUTCOMES as usize],
+            answer: None,
         }
     }
 
@@ -181,6 +269,92 @@ mod tests {
                 assert_eq!(market.status, status);
             }
         }
+    }
+
+    #[test]
+    fn only_proposed_markets_can_be_disputed() {
+        for status in ALL_STATUSES {
+            let mut market = market(status);
+            let result = market.dispute(NOW, NOW - 1);
+            if status == MarketStatus::Proposed {
+                result.unwrap();
+                assert_eq!(market.status, MarketStatus::Disputed);
+            } else {
+                assert_eq!(result.err(), Some(ForesightError::MarketNotProposed.into()));
+                assert_eq!(market.status, status);
+            }
+        }
+    }
+
+    /// At any time a proposal can be either disputed or finalized, never both.
+    #[test]
+    fn finalizing_starts_when_disputing_stops() {
+        for now in [i64::MIN, NOW - 1, NOW, NOW + 1, i64::MAX] {
+            let disputable = market(MarketStatus::Proposed).dispute(NOW, now).is_ok();
+            let result = market(MarketStatus::Proposed).finalize(1, NOW, now);
+            assert_eq!(result.is_ok(), !disputable);
+        }
+    }
+
+    #[test]
+    fn only_disputed_markets_settle() {
+        for status in ALL_STATUSES {
+            let mut market = market(status);
+            let result = market.settle(Answer::Invalid);
+            if status == MarketStatus::Disputed {
+                result.unwrap();
+                assert_eq!(market.status, MarketStatus::Settled);
+                assert_eq!(market.answer, Some(Answer::Invalid));
+            } else {
+                assert_eq!(result.err(), Some(ForesightError::MarketNotDisputed.into()));
+                assert_eq!((market.status, market.answer), (status, None));
+            }
+        }
+        let mut market = market(MarketStatus::Disputed);
+        assert_eq!(
+            market.settle(Answer::Outcome(3)).err(),
+            Some(ForesightError::InvalidOutcome.into())
+        );
+    }
+
+    #[test]
+    fn only_undisputed_or_settled_markets_finalize() {
+        for status in ALL_STATUSES {
+            let mut market = market(status);
+            // The arbiter ruled against the proposed outcome, 1.
+            if status == MarketStatus::Settled {
+                market.answer = Some(Answer::Outcome(2));
+            }
+            let before = market.answer;
+            let result = market.finalize(1, NOW, NOW);
+            let expected = match status {
+                MarketStatus::Proposed => (1, MIN_BOND),
+                MarketStatus::Settled => (2, 0),
+                _ => {
+                    assert_eq!(
+                        result.err(),
+                        Some(ForesightError::MarketNotFinalizable.into())
+                    );
+                    assert_eq!((market.status, market.answer), (status, before));
+                    continue;
+                }
+            };
+            let finalized = result.unwrap();
+            assert_eq!((finalized.outcome, finalized.bond_refund), expected);
+            assert_eq!(market.status, MarketStatus::Resolved);
+            assert_eq!(market.answer, Some(Answer::Outcome(expected.0)));
+        }
+    }
+
+    #[test]
+    fn invalid_markets_never_finalize() {
+        let mut market = market(MarketStatus::Settled);
+        market.answer = Some(Answer::Invalid);
+        assert_eq!(
+            market.finalize(1, NOW, i64::MAX).err(),
+            Some(ForesightError::MarketInvalid.into())
+        );
+        assert_eq!(market.status, MarketStatus::Settled);
     }
 
     #[test]

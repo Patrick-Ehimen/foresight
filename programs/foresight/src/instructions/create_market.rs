@@ -121,6 +121,7 @@ pub fn handle_create_market<'info>(
         bump: ctx.bumps.market,
         vault_bump: ctx.bumps.vault,
         outcome_mint_bumps,
+        answer: None,
     });
 
     emit!(MarketCreated {

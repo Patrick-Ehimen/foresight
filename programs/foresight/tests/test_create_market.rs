@@ -130,6 +130,7 @@ fn creates_markets_of_every_size() {
                 bump,
                 vault_bump,
                 outcome_mint_bumps,
+                answer: None,
             }
         );
 
