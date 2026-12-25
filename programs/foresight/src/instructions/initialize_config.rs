@@ -11,7 +11,6 @@ use crate::{
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct InitializeConfigParams {
-    pub admin: Pubkey,
     pub treasury: Pubkey,
     pub fee_bps: u16,
     pub default_bond: u64,
@@ -28,6 +27,10 @@ pub struct InitializeConfig<'info> {
     /// Upgrade authority; pays the rent.
     #[account(mut)]
     pub authority: Signer<'info>,
+    /// The first admin; may be the same key as `authority`. It must sign, so the
+    /// config can't be locked for good by a mistyped address.
+    pub admin: Signer<'info>,
+    /// The config to create.
     #[account(
         init,
         payer = authority,
@@ -36,7 +39,7 @@ pub struct InitializeConfig<'info> {
         bump
     )]
     pub config: Account<'info, Config>,
-    /// `token::Mint` only accepts the classic SPL Token program. Token-2022
+    /// The token every market will use. `token::Mint` only accepts the classic SPL Token program. Token-2022
     /// extensions such as transfer fees or a permanent delegate could leave a
     /// vault holding less than the program expects.
     #[account(
@@ -55,6 +58,7 @@ pub struct InitializeConfig<'info> {
             @ ForesightError::NotUpgradeAuthority
     )]
     pub program_data: Account<'info, ProgramData>,
+    /// Creates the config account.
     pub system_program: Program<'info, System>,
 }
 
@@ -64,7 +68,7 @@ pub fn handle_initialize_config(
 ) -> Result<()> {
     let config = &mut ctx.accounts.config;
     config.set_inner(Config {
-        admin: params.admin,
+        admin: ctx.accounts.admin.key(),
         treasury: params.treasury,
         collateral_mint: ctx.accounts.collateral_mint.key(),
         fee_bps: params.fee_bps,

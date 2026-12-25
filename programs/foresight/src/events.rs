@@ -1,5 +1,7 @@
 use anchor_lang::prelude::*;
 
+use crate::constants::MAX_OUTCOMES;
+
 #[event]
 pub struct ConfigInitialized {
     pub admin: Pubkey,
@@ -32,4 +34,22 @@ pub struct MarketCreated {
     /// Collateral the creator put in the vault.
     pub deposit: u64,
     pub close_time: i64,
+}
+
+/// A buy or a sell. Holds enough to build price history without other reads.
+#[event]
+pub struct Traded {
+    pub market: Pubkey,
+    pub trader: Pubkey,
+    pub outcome: u8,
+    pub is_buy: bool,
+    /// Outcome tokens bought or sold.
+    pub amount: u64,
+    /// Collateral into (buy) or out of (sell) the vault. A buyer pays the fee
+    /// on top; a seller receives this minus the fee.
+    pub collateral: u64,
+    pub fee: u64,
+    /// Prices after the trade, scaled by `PRICE_SCALE`; unused entries are 0.
+    pub prices: [u64; MAX_OUTCOMES as usize],
+    pub timestamp: i64,
 }

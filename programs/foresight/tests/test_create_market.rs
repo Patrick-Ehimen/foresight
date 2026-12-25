@@ -3,8 +3,7 @@ mod common;
 use {
     anchor_lang::{
         prelude::{AccountMeta, Clock, Pubkey},
-        solana_program::{instruction::Instruction, program_pack::Pack, system_program},
-        AccountDeserialize, InstructionData, ToAccountMetas,
+        solana_program::{instruction::Instruction, program_pack::Pack},
     },
     anchor_spl::{
         token::{self, spl_token},
@@ -12,8 +11,8 @@ use {
     },
     common::*,
     foresight::{
-        math::lmsr::required_deposit, CreateMarketParams, Market, MarketStatus, UpdateConfigParams,
-        COLLATERAL_DECIMALS, MARKET_SEED, MAX_OUTCOMES, MIN_LIQUIDITY, OUTCOME_MINT_SEED,
+        events::MarketCreated, math::lmsr::required_deposit, CreateMarketParams, Market,
+        MarketStatus, UpdateConfigParams, COLLATERAL_DECIMALS, MAX_OUTCOMES, MIN_LIQUIDITY,
         VAULT_SEED,
     },
     litesvm::LiteSVM,
@@ -43,18 +42,6 @@ fn env() -> Env {
     }
 }
 
-fn pda(seeds: &[&[u8]]) -> (Pubkey, u8) {
-    Pubkey::find_program_address(seeds, &foresight::id())
-}
-
-fn market_pda(creator: &Pubkey, market_id: u64) -> (Pubkey, u8) {
-    pda(&[MARKET_SEED, creator.as_ref(), &market_id.to_le_bytes()])
-}
-
-fn outcome_mint_pda(market: &Pubkey, index: u8) -> (Pubkey, u8) {
-    pda(&[OUTCOME_MINT_SEED, market.as_ref(), &[index]])
-}
-
 impl Env {
     fn params(&self, outcome_count: u8) -> CreateMarketParams {
         CreateMarketParams {
@@ -67,32 +54,7 @@ impl Env {
     }
 
     fn ix(&self, params: &CreateMarketParams) -> Instruction {
-        let creator = self.creator.pubkey();
-        let market = market_pda(&creator, params.market_id).0;
-        let mut accounts = foresight::accounts::CreateMarket {
-            creator,
-            config: config_pda(),
-            market,
-            collateral_mint: COLLATERAL_MINT,
-            vault: pda(&[VAULT_SEED, market.as_ref()]).0,
-            creator_collateral: self.creator_collateral,
-            token_program: token::ID,
-            outcome_token_program: token_2022::ID,
-            system_program: system_program::ID,
-        }
-        .to_account_metas(None);
-        accounts.extend(
-            (0..params.outcome_count)
-                .map(|i| AccountMeta::new(outcome_mint_pda(&market, i).0, false)),
-        );
-        Instruction::new_with_bytes(
-            foresight::id(),
-            &foresight::instruction::CreateMarket {
-                params: params.clone(),
-            }
-            .data(),
-            accounts,
-        )
+        create_market_ix(&self.creator.pubkey(), &self.creator_collateral, params)
     }
 
     fn send(&mut self, ix: Instruction) -> Result<Vec<String>, Vec<String>> {
@@ -100,9 +62,7 @@ impl Env {
     }
 
     fn market(&self, market_id: u64) -> Market {
-        let address = market_pda(&self.creator.pubkey(), market_id).0;
-        let account = self.svm.get_account(&address).unwrap();
-        Market::try_deserialize(&mut account.data.as_slice()).unwrap()
+        load_market(&self.svm, &market_pda(&self.creator.pubkey(), market_id).0)
     }
 
     /// Asserts the error, and that no market or deposit was left behind.
@@ -118,6 +78,18 @@ impl Env {
     }
 }
 
+/// A new Token-2022 mint that only the market can mint from.
+#[track_caller]
+fn assert_outcome_mint(svm: &LiteSVM, market: &Pubkey, index: u8) {
+    let account = svm.get_account(&outcome_mint_pda(market, index).0).unwrap();
+    assert_eq!(account.owner, token_2022::ID);
+    let mint = spl_token_2022::state::Mint::unpack(&account.data).unwrap();
+    assert_eq!(mint.mint_authority, Some(*market).into());
+    assert_eq!(mint.freeze_authority, None.into());
+    assert_eq!(mint.decimals, COLLATERAL_DECIMALS);
+    assert_eq!(mint.supply, 0);
+}
+
 #[test]
 fn creates_markets_of_every_size() {
     for n in 2..=MAX_OUTCOMES {
@@ -128,7 +100,6 @@ fn creates_markets_of_every_size() {
         let (vault, vault_bump) = pda(&[VAULT_SEED, market.as_ref()]);
 
         let logs = env.send(env.ix(&params)).unwrap();
-        assert_emits_event(&logs);
         let usage = logs
             .iter()
             .rfind(|line| line.contains("consumed") && line.contains(&foresight::id().to_string()));
@@ -136,15 +107,9 @@ fn creates_markets_of_every_size() {
 
         let mut outcome_mint_bumps = [0; MAX_OUTCOMES as usize];
         for i in 0..n {
-            let (address, mint_bump) = outcome_mint_pda(&market, i);
+            let mint_bump = outcome_mint_pda(&market, i).1;
             outcome_mint_bumps[usize::from(i)] = mint_bump;
-            let account = env.svm.get_account(&address).unwrap();
-            assert_eq!(account.owner, token_2022::ID);
-            let mint = spl_token_2022::state::Mint::unpack(&account.data).unwrap();
-            assert_eq!(mint.mint_authority, Some(market).into());
-            assert_eq!(mint.freeze_authority, None.into());
-            assert_eq!(mint.decimals, COLLATERAL_DECIMALS);
-            assert_eq!(mint.supply, 0);
+            assert_outcome_mint(&env.svm, &market, i);
         }
 
         // Terms come from `common::params`, the config the market was made under.
@@ -169,6 +134,17 @@ fn creates_markets_of_every_size() {
         );
 
         let deposit = required_deposit(params.liquidity, n).unwrap();
+        let event: MarketCreated = decode_event(&logs);
+        assert_eq!((event.market, event.creator), (market, creator));
+        assert_eq!(event.market_id, params.market_id);
+        assert_eq!(event.question_hash, params.question_hash);
+        assert_eq!(event.outcome_count, n);
+        assert_eq!(
+            (event.liquidity, event.deposit),
+            (params.liquidity, deposit)
+        );
+        assert_eq!(event.close_time, params.close_time);
+
         let account = env.svm.get_account(&vault).unwrap();
         let state = spl_token::state::Account::unpack(&account.data).unwrap();
         assert_eq!(
@@ -264,17 +240,30 @@ fn cannot_spend_another_wallets_collateral() {
 
 /// Anyone can send lamports to an address that doesn't exist yet.
 #[test]
-fn prefunded_mint_address_does_not_block_creation() {
+fn prefunded_addresses_do_not_block_creation() {
     let mut env = env();
     let params = env.params(3);
     let market = market_pda(&env.creator.pubkey(), params.market_id).0;
+    let vault = pda(&[VAULT_SEED, market.as_ref()]).0;
     // Less than rent, and more than rent.
-    for (i, lamports) in [(0, 1_000_000), (1, 50_000_000)] {
-        env.svm
-            .airdrop(&outcome_mint_pda(&market, i).0, lamports)
-            .unwrap();
+    for (address, lamports) in [
+        (market, 1_000_000),
+        (vault, 1_000_000),
+        (outcome_mint_pda(&market, 0).0, 1_000_000),
+        (outcome_mint_pda(&market, 1).0, 50_000_000),
+    ] {
+        env.svm.airdrop(&address, lamports).unwrap();
     }
     env.send(env.ix(&params)).unwrap();
+
+    assert_eq!(env.market(params.market_id).outcome_count, 3);
+    assert_eq!(
+        token_balance(&env.svm, &vault),
+        required_deposit(params.liquidity, 3).unwrap()
+    );
+    for i in 0..3 {
+        assert_outcome_mint(&env.svm, &market, i);
+    }
 }
 
 #[test]
@@ -305,5 +294,14 @@ fn config_changes_do_not_affect_existing_markets() {
         },
     );
     send(&mut env.svm, update, &[&env.admin]).unwrap();
+    let config = load_config(&env.svm);
+    assert_eq!(
+        (
+            config.fee_bps,
+            config.default_bond,
+            config.default_dispute_window
+        ),
+        (500, 1_000_000, 60)
+    );
     assert_eq!(env.market(params.market_id), before);
 }

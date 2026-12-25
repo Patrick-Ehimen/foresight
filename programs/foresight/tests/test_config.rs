@@ -4,7 +4,11 @@ use {
     anchor_lang::prelude::Pubkey,
     anchor_spl::{token, token_2022},
     common::*,
-    foresight::{Config, UpdateConfigParams, COLLATERAL_DECIMALS, CONFIG_SEED, MAX_FEE_BPS},
+    foresight::{
+        events::{ConfigInitialized, ConfigUpdated},
+        Config, UpdateConfigParams, COLLATERAL_DECIMALS, CONFIG_SEED, MAX_FEE_BPS,
+    },
+    solana_keypair::Keypair,
     solana_signer::Signer,
 };
 
@@ -12,37 +16,50 @@ use {
 fn upgrade_authority_initializes_config() {
     let (mut svm, authority) = setup();
     // The admin can be a different key from the deployer.
-    let admin = Pubkey::new_unique();
-    let params = params(&admin);
+    let admin = Keypair::new();
+    let params = params();
 
-    let logs = send(
-        &mut svm,
-        init_ix(&authority.pubkey(), params.clone()),
-        &[&authority],
-    )
-    .unwrap();
+    let ix = init_ix(&authority.pubkey(), &admin.pubkey(), params.clone());
+    let logs = send(&mut svm, ix, &[&authority, &admin]).unwrap();
 
-    assert_emits_event(&logs);
-    let bump = Pubkey::find_program_address(&[CONFIG_SEED], &foresight::id()).1;
+    let config = load_config(&svm);
     assert_eq!(
-        load_config(&svm),
+        config,
         Config {
-            admin,
+            admin: admin.pubkey(),
             treasury: params.treasury,
             collateral_mint: COLLATERAL_MINT,
             fee_bps: params.fee_bps,
             default_bond: params.default_bond,
             default_dispute_window: params.default_dispute_window,
-            bump,
+            bump: pda(&[CONFIG_SEED]).1,
         }
     );
+    let event: ConfigInitialized = decode_event(&logs);
+    assert_eq!(event.admin, config.admin);
+    assert_eq!(event.treasury, config.treasury);
+    assert_eq!(event.collateral_mint, config.collateral_mint);
+    assert_eq!(event.fee_bps, config.fee_bps);
+    assert_eq!(event.default_bond, config.default_bond);
+    assert_eq!(event.default_dispute_window, config.default_dispute_window);
+}
+
+#[test]
+fn first_admin_must_sign() {
+    let (mut svm, authority) = setup();
+    let admin = Pubkey::new_unique();
+    let mut ix = init_ix(&authority.pubkey(), &admin, params());
+    let meta = ix.accounts.iter_mut().find(|meta| meta.pubkey == admin);
+    meta.unwrap().is_signer = false;
+    assert_fails_with(send(&mut svm, ix, &[&authority]), "AccountNotSigner");
+    assert!(svm.get_account(&config_pda()).is_none());
 }
 
 #[test]
 fn others_cannot_initialize() {
     let (mut svm, _) = setup();
     let attacker = funded(&mut svm);
-    let ix = init_ix(&attacker.pubkey(), params(&attacker.pubkey()));
+    let ix = init_ix(&attacker.pubkey(), &attacker.pubkey(), params());
     assert_fails_with(send(&mut svm, ix, &[&attacker]), "NotUpgradeAuthority");
     assert!(svm.get_account(&config_pda()).is_none());
 }
@@ -62,7 +79,8 @@ fn cannot_initialize_with_another_programs_data() {
 
     let ix = init_ix_with_program_data(
         &attacker.pubkey(),
-        params(&attacker.pubkey()),
+        &attacker.pubkey(),
+        params(),
         program_data_pda(&other_program),
     );
     assert_fails_with(send(&mut svm, ix, &[&attacker]), "NotUpgradeAuthority");
@@ -72,7 +90,7 @@ fn cannot_initialize_with_another_programs_data() {
 fn cannot_initialize_twice() {
     let (mut svm, admin) = setup_initialized();
     let before = load_config(&svm);
-    let ix = init_ix(&admin.pubkey(), params(&admin.pubkey()));
+    let ix = init_ix(&admin.pubkey(), &admin.pubkey(), params());
     assert_fails_with(send(&mut svm, ix, &[&admin]), "already in use");
     assert_eq!(load_config(&svm), before);
 }
@@ -80,9 +98,9 @@ fn cannot_initialize_twice() {
 #[test]
 fn initialize_rejects_out_of_range_values() {
     let (mut svm, authority) = setup();
-    let mut params = params(&authority.pubkey());
+    let mut params = params();
     params.fee_bps = MAX_FEE_BPS + 1;
-    let ix = init_ix(&authority.pubkey(), params);
+    let ix = init_ix(&authority.pubkey(), &authority.pubkey(), params);
     assert_fails_with(send(&mut svm, ix, &[&authority]), "FeeTooHigh");
     assert!(svm.get_account(&config_pda()).is_none());
 }
@@ -99,7 +117,7 @@ fn initialize_rejects_unusable_collateral() {
     ] {
         let (mut svm, authority) = setup();
         set_mint(&mut svm, COLLATERAL_MINT, owner, decimals);
-        let ix = init_ix(&authority.pubkey(), params(&authority.pubkey()));
+        let ix = init_ix(&authority.pubkey(), &authority.pubkey(), params());
         assert_fails_with(send(&mut svm, ix, &[&authority]), error);
     }
 }
@@ -119,7 +137,13 @@ fn admin_updates_only_the_given_fields() {
     );
     let logs = send(&mut svm, ix, &[&admin]).unwrap();
 
-    assert_emits_event(&logs);
+    let event: ConfigUpdated = decode_event(&logs);
+    assert_eq!(event.admin, before.admin);
+    assert_eq!(event.treasury, before.treasury);
+    assert_eq!(event.collateral_mint, before.collateral_mint);
+    assert_eq!(event.fee_bps, 250);
+    assert_eq!(event.default_bond, before.default_bond);
+    assert_eq!(event.default_dispute_window, 7_200);
     assert_eq!(
         load_config(&svm),
         Config {

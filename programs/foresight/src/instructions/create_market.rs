@@ -33,12 +33,14 @@ pub struct CreateMarket<'info> {
     /// Pays the rent and the deposit.
     #[account(mut)]
     pub creator: Signer<'info>,
+    /// Source of the collateral mint and the terms copied into the market.
     #[account(
         seeds = [CONFIG_SEED],
         bump = config.bump,
         has_one = collateral_mint @ ForesightError::InvalidCollateralMint
     )]
     pub config: Box<Account<'info, Config>>,
+    /// The market to create. Its address is unique per creator and market ID.
     #[account(
         init,
         payer = creator,
@@ -47,7 +49,9 @@ pub struct CreateMarket<'info> {
         bump
     )]
     pub market: Box<Account<'info, Market>>,
+    /// Must be the mint in `config`.
     pub collateral_mint: Box<Account<'info, Mint>>,
+    /// The market's collateral account to create, controlled by the market.
     #[account(
         init,
         payer = creator,
@@ -58,6 +62,7 @@ pub struct CreateMarket<'info> {
         token::token_program = token_program
     )]
     pub vault: Box<Account<'info, TokenAccount>>,
+    /// Pays the deposit. Must belong to the creator.
     #[account(
         mut,
         token::mint = collateral_mint,
@@ -68,6 +73,7 @@ pub struct CreateMarket<'info> {
     pub token_program: Program<'info, Token>,
     /// Token-2022, for outcome tokens.
     pub outcome_token_program: Program<'info, Token2022>,
+    /// Creates the market, vault and mint accounts.
     pub system_program: Program<'info, System>,
 }
 

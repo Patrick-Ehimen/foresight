@@ -4,7 +4,7 @@ An on-chain prediction market on Solana, with a fast, minimal trading frontend.
 
 People create binary or multi-outcome markets and trade outcome tokens against an automated market maker. When a market resolves, holders of the winning outcome get paid. Resolution is optimistic: someone proposes the answer and posts a bond, anyone can dispute it within a set window, and the market finalizes once the window closes or the dispute is settled.
 
-> **Status: early development.** The Anchor workspace and the Next.js app are scaffolded, markets can be created and the pricing math is done. Trading and resolution are next. See [Roadmap](#roadmap).
+> **Status: early development.** The Anchor workspace and the Next.js app are scaffolded, and markets can be created and traded. Resolution is next. See [Roadmap](#roadmap).
 
 ## How it works
 
@@ -32,10 +32,16 @@ create_market → buy / sell → close_market → propose_outcome ─┬─ (no 
 
 Markets use the **logarithmic market scoring rule (LMSR)**, which supports any number of outcomes and always has liquidity. A constant-product maker (CPMM) is an option for binary markets.
 
-All on-chain math is fixed point (`u128` with 64 fractional bits), with no floats. The `exp` and `ln` approximations have documented error bounds, and property tests check two invariants:
+All on-chain math is fixed point (`u128` with 64 fractional bits), with no floats. A binary scale is less readable than the usual 1e18, but rescaling a product becomes a bit shift instead of a slow 128-bit division, and each step is about 18 times more precise. The `exp` and `ln` approximations have documented error bounds, and property tests check two invariants:
 
 - The outcome prices add up to 1, within a set tolerance.
 - The vault always holds enough collateral to cover the worst-case payout.
+
+### Collateral
+
+Every market, bond and payout uses one token, set when the `Config` is created and never changed, because existing vaults hold it. It must be a classic SPL Token mint with 6 decimals, such as USDC. Token-2022 mints are rejected: extensions like transfer fees could leave a vault holding less than it owes. Outcome tokens do use Token-2022, since the program controls those mints.
+
+One risk is accepted: an issuer that can freeze accounts, as USDC's can, could freeze a vault and block its payouts. Rejecting such mints would rule out USDC.
 
 ### Resolution
 
@@ -105,7 +111,7 @@ pnpm dev          # http://localhost:3000
 - [x] CI: build and test on every push
 - [x] `Config` and `Market` accounts, and `create_market`
 - [x] Fixed-point math and LMSR, with property tests
-- [ ] `buy` and `sell` with slippage checks
+- [x] `buy` and `sell` with slippage checks
 - [ ] Close, propose, dispute, settle and finalize, with full lifecycle tests
 - [ ] `redeem` and `cancel_market`
 - [ ] Frontend: markets list, market detail and trading on devnet

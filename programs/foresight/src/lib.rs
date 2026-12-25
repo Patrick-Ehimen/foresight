@@ -37,4 +37,27 @@ pub mod foresight {
     ) -> Result<()> {
         crate::instructions::create_market::handle_create_market(ctx, params)
     }
+
+    /// Buys exactly `amount` outcome tokens for at most `max_cost`, fee included.
+    pub fn buy(
+        ctx: Context<Trade>,
+        outcome: u8,
+        amount: u64,
+        max_cost: u64,
+        deadline: i64,
+    ) -> Result<()> {
+        crate::instructions::buy::handle_buy(ctx, outcome, amount, max_cost, deadline)
+    }
+
+    /// Sells exactly `amount` outcome tokens for at least `min_proceeds`, after
+    /// the fee.
+    pub fn sell(
+        ctx: Context<Trade>,
+        outcome: u8,
+        amount: u64,
+        min_proceeds: u64,
+        deadline: i64,
+    ) -> Result<()> {
+        crate::instructions::sell::handle_sell(ctx, outcome, amount, min_proceeds, deadline)
+    }
 }

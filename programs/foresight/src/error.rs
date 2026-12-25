@@ -26,6 +26,16 @@ pub enum ForesightError {
     InvalidOutcomeMints,
     #[msg("The market has no such outcome")]
     InvalidOutcome,
+    #[msg("The market is not open for trading")]
+    MarketNotOpen,
+    #[msg("The trade's deadline has passed")]
+    DeadlinePassed,
+    #[msg("The price moved past the trade's limit")]
+    SlippageExceeded,
+    #[msg("Amount must be greater than zero")]
+    ZeroAmount,
     #[msg("Arithmetic overflow")]
     MathOverflow,
+    #[msg("Can't sell more tokens than the market has sold")]
+    InsufficientQuantity,
 }

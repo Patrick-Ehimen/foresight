@@ -46,6 +46,27 @@ pub struct Market {
     pub outcome_mint_bumps: [u8; MAX_OUTCOMES as usize],
 }
 
+impl Market {
+    /// Quantities of the outcomes that exist, without padding.
+    pub fn active_quantities(&self) -> &[u64] {
+        &self.quantities[..usize::from(self.outcome_count)]
+    }
+
+    pub fn outcome_mint_bump(&self, outcome: u8) -> Result<u8> {
+        require!(outcome < self.outcome_count, ForesightError::InvalidOutcome);
+        Ok(self.outcome_mint_bumps[usize::from(outcome)])
+    }
+
+    /// Trading stops at `close_time` even if nobody has closed the market yet.
+    pub fn require_open(&self, now: i64) -> Result<()> {
+        require!(
+            self.status == MarketStatus::Open && now < self.close_time,
+            ForesightError::MarketNotOpen
+        );
+        Ok(())
+    }
+}
+
 /// Checks the creator's choices. The outcome count is checked by
 /// `required_deposit`, which can't be computed without it.
 pub fn validate_market_terms(liquidity: u64, close_time: i64, now: i64) -> Result<()> {
