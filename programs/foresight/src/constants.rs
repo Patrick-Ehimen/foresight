@@ -32,12 +32,23 @@ pub const MIN_DISPUTE_WINDOW: i64 = 60;
 #[constant]
 pub const MAX_DISPUTE_WINDOW: i64 = 14 * 24 * 60 * 60;
 
+/// How long the arbiter has to rule on a dispute: 7 days. After that anyone can
+/// expire the dispute, so an absent arbiter can't lock funds forever.
+#[constant]
+pub const RULING_WINDOW: i64 = 7 * 24 * 60 * 60;
+
 #[constant]
 pub const MARKET_SEED: &[u8] = b"market";
 #[constant]
 pub const VAULT_SEED: &[u8] = b"vault";
 #[constant]
 pub const OUTCOME_MINT_SEED: &[u8] = b"outcome";
+#[constant]
+pub const PROPOSAL_SEED: &[u8] = b"proposal";
+#[constant]
+pub const DISPUTE_SEED: &[u8] = b"dispute";
+#[constant]
+pub const BOND_VAULT_SEED: &[u8] = b"bond_vault";
 
 /// Creating a market makes one mint per outcome in a single transaction, and
 /// `Market` stores a quantity for each, so the maximum bounds both.

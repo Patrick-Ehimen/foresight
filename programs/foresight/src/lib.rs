@@ -60,4 +60,51 @@ pub mod foresight {
     ) -> Result<()> {
         crate::instructions::sell::handle_sell(ctx, outcome, amount, min_proceeds, deadline)
     }
+
+    /// Closes a market whose close time has passed. Anyone may call it.
+    pub fn close_market(ctx: Context<CloseMarket>) -> Result<()> {
+        crate::instructions::close_market::handle_close_market(ctx)
+    }
+
+    /// Proposes the winning outcome of a closed market, posting the bond.
+    pub fn propose_outcome(ctx: Context<ProposeOutcome>, outcome: u8) -> Result<()> {
+        crate::instructions::propose_outcome::handle_propose_outcome(ctx, outcome)
+    }
+
+    /// Disputes the proposed outcome within its window, matching the bond.
+    pub fn dispute(ctx: Context<DisputeOutcome>) -> Result<()> {
+        crate::instructions::dispute_outcome::handle_dispute(ctx)
+    }
+
+    /// Rules on a dispute and pays out the bonds. Admin only.
+    pub fn settle_dispute(ctx: Context<SettleDispute>, ruling: Answer) -> Result<()> {
+        crate::instructions::settle_dispute::handle_settle_dispute(ctx, ruling)
+    }
+
+    /// Resolves a market whose answer can no longer change. Anyone may call it.
+    pub fn finalize(ctx: Context<Finalize>) -> Result<()> {
+        crate::instructions::finalize::handle_finalize(ctx)
+    }
+
+    /// Voids a market whose dispute got no ruling in time, refunding both
+    /// bonds. Anyone may call it.
+    pub fn expire_dispute(ctx: Context<ExpireDispute>) -> Result<()> {
+        crate::instructions::expire_dispute::handle_expire_dispute(ctx)
+    }
+
+    /// Cancels an invalid market, which opens refunds. Anyone may call it.
+    pub fn cancel_market(ctx: Context<CancelMarket>) -> Result<()> {
+        crate::instructions::cancel_market::handle_cancel_market(ctx)
+    }
+
+    /// Burns `amount` outcome tokens for their payout: 1:1 for the winner of a
+    /// resolved market, or an equal share for any outcome of a cancelled one.
+    pub fn redeem(ctx: Context<Redeem>, outcome: u8, amount: u64) -> Result<()> {
+        crate::instructions::redeem::handle_redeem(ctx, outcome, amount)
+    }
+
+    /// Pays the creator everything in the vault that holders aren't owed.
+    pub fn withdraw_liquidity(ctx: Context<WithdrawLiquidity>) -> Result<()> {
+        crate::instructions::withdraw_liquidity::handle_withdraw_liquidity(ctx)
+    }
 }

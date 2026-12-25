@@ -2,6 +2,8 @@
 //! and uses only part of it.
 #![allow(dead_code)]
 
+pub mod resolution;
+
 use {
     anchor_lang::{
         prelude::{AccountMeta, Pubkey},
@@ -298,4 +300,11 @@ pub fn update_ix(
         }
         .to_account_metas(None),
     )
+}
+
+/// Replaces one account of an instruction.
+pub fn swap(mut ix: Instruction, from: Pubkey, to: Pubkey) -> Instruction {
+    let meta = ix.accounts.iter_mut().find(|meta| meta.pubkey == from);
+    meta.unwrap().pubkey = to;
+    ix
 }

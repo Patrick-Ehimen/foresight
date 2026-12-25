@@ -38,4 +38,37 @@ pub enum ForesightError {
     MathOverflow,
     #[msg("Can't sell more tokens than the market has sold")]
     InsufficientQuantity,
+    // Add new errors at the end: codes are numbered by position.
+    #[msg("The market's close time has not passed yet")]
+    CloseTimeNotReached,
+    #[msg("The market is not closed and awaiting a proposal")]
+    MarketNotClosed,
+    #[msg("The market has no proposal open to dispute")]
+    MarketNotProposed,
+    #[msg("The dispute window has ended")]
+    DisputeWindowEnded,
+    #[msg("The dispute window has not ended yet")]
+    DisputeWindowNotEnded,
+    #[msg("The market has no dispute to settle")]
+    MarketNotDisputed,
+    #[msg("The market is not ready to finalize")]
+    MarketNotFinalizable,
+    #[msg("The market was ruled invalid, so it must be cancelled instead")]
+    MarketInvalid,
+    #[msg("The arbiter's time to rule has ended")]
+    RulingWindowEnded,
+    #[msg("The arbiter still has time to rule")]
+    RulingWindowNotEnded,
+    #[msg("Only a market ruled invalid can be cancelled")]
+    MarketNotCancellable,
+    #[msg("The market is not resolved or cancelled yet")]
+    MarketNotPayable,
+    #[msg("This outcome did not win")]
+    LosingOutcome,
+    #[msg("The amount is too small to pay out anything")]
+    PayoutTooSmall,
+    #[msg("Only the market's creator can do this")]
+    NotCreator,
+    #[msg("Everything left in the vault is owed to token holders")]
+    NothingToWithdraw,
 }
