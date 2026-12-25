@@ -38,6 +38,10 @@ pub const MARKET_SEED: &[u8] = b"market";
 pub const VAULT_SEED: &[u8] = b"vault";
 #[constant]
 pub const OUTCOME_MINT_SEED: &[u8] = b"outcome";
+#[constant]
+pub const PROPOSAL_SEED: &[u8] = b"proposal";
+#[constant]
+pub const BOND_VAULT_SEED: &[u8] = b"bond_vault";
 
 /// Creating a market makes one mint per outcome in a single transaction, and
 /// `Market` stores a quantity for each, so the maximum bounds both.

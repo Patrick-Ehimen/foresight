@@ -38,4 +38,9 @@ pub enum ForesightError {
     MathOverflow,
     #[msg("Can't sell more tokens than the market has sold")]
     InsufficientQuantity,
+    // Add new errors at the end: codes are numbered by position.
+    #[msg("The market's close time has not passed yet")]
+    CloseTimeNotReached,
+    #[msg("The market is not closed and awaiting a proposal")]
+    MarketNotClosed,
 }

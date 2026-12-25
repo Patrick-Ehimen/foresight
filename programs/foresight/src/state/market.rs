@@ -65,6 +65,31 @@ impl Market {
         );
         Ok(())
     }
+
+    /// Open to Closed. Allowed from exactly the moment trading stops.
+    pub fn close_trading(&mut self, now: i64) -> Result<()> {
+        require!(
+            self.status == MarketStatus::Open,
+            ForesightError::MarketNotOpen
+        );
+        require!(now >= self.close_time, ForesightError::CloseTimeNotReached);
+        self.status = MarketStatus::Closed;
+        Ok(())
+    }
+
+    /// Closed to Proposed. Returns the dispute deadline.
+    pub fn propose(&mut self, outcome: u8, now: i64) -> Result<i64> {
+        require!(
+            self.status == MarketStatus::Closed,
+            ForesightError::MarketNotClosed
+        );
+        require!(outcome < self.outcome_count, ForesightError::InvalidOutcome);
+        let deadline = now
+            .checked_add(self.dispute_window)
+            .ok_or(ForesightError::MathOverflow)?;
+        self.status = MarketStatus::Proposed;
+        Ok(deadline)
+    }
 }
 
 /// Checks the creator's choices. The outcome count is checked by
@@ -89,6 +114,88 @@ mod tests {
     use super::*;
 
     const NOW: i64 = 1_800_000_000;
+
+    const ALL_STATUSES: [MarketStatus; 6] = [
+        MarketStatus::Open,
+        MarketStatus::Closed,
+        MarketStatus::Proposed,
+        MarketStatus::Disputed,
+        MarketStatus::Resolved,
+        MarketStatus::Cancelled,
+    ];
+
+    fn market(status: MarketStatus) -> Market {
+        Market {
+            creator: Pubkey::new_unique(),
+            market_id: 1,
+            question_hash: [0; 32],
+            status,
+            close_time: NOW,
+            liquidity: MIN_LIQUIDITY,
+            quantities: [0; MAX_OUTCOMES as usize],
+            outcome_count: 3,
+            fee_bps: 100,
+            bond: MIN_BOND,
+            dispute_window: 3_600,
+            bump: 255,
+            vault_bump: 255,
+            outcome_mint_bumps: [255; MAX_OUTCOMES as usize],
+        }
+    }
+
+    #[test]
+    fn only_open_markets_close() {
+        for status in ALL_STATUSES {
+            let mut market = market(status);
+            let result = market.close_trading(NOW);
+            if status == MarketStatus::Open {
+                result.unwrap();
+                assert_eq!(market.status, MarketStatus::Closed);
+            } else {
+                assert_eq!(result.err(), Some(ForesightError::MarketNotOpen.into()));
+                assert_eq!(market.status, status);
+            }
+        }
+    }
+
+    /// At any time an open market can either trade or close, never both.
+    #[test]
+    fn closing_starts_when_trading_stops() {
+        for now in [i64::MIN, NOW - 1, NOW, NOW + 1, i64::MAX] {
+            let mut market = market(MarketStatus::Open);
+            let tradable = market.require_open(now).is_ok();
+            assert_eq!(market.close_trading(now).is_ok(), !tradable);
+        }
+    }
+
+    #[test]
+    fn only_closed_markets_take_proposals() {
+        for status in ALL_STATUSES {
+            let mut market = market(status);
+            let result = market.propose(2, NOW);
+            if status == MarketStatus::Closed {
+                assert_eq!(result.unwrap(), NOW + 3_600);
+                assert_eq!(market.status, MarketStatus::Proposed);
+            } else {
+                assert_eq!(result.err(), Some(ForesightError::MarketNotClosed.into()));
+                assert_eq!(market.status, status);
+            }
+        }
+    }
+
+    #[test]
+    fn rejects_unknown_outcomes_and_overflowing_deadlines() {
+        let mut market = market(MarketStatus::Closed);
+        assert_eq!(
+            market.propose(3, NOW).err(),
+            Some(ForesightError::InvalidOutcome.into())
+        );
+        assert_eq!(
+            market.propose(0, i64::MAX).err(),
+            Some(ForesightError::MathOverflow.into())
+        );
+        assert_eq!(market.status, MarketStatus::Closed);
+    }
 
     #[test]
     fn accepts_terms_at_the_limits() {

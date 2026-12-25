@@ -4,7 +4,7 @@ An on-chain prediction market on Solana, with a fast, minimal trading frontend.
 
 People create binary or multi-outcome markets and trade outcome tokens against an automated market maker. When a market resolves, holders of the winning outcome get paid. Resolution is optimistic: someone proposes the answer and posts a bond, anyone can dispute it within a set window, and the market finalizes once the window closes or the dispute is settled.
 
-> **Status: early development.** The Anchor workspace and the Next.js app are scaffolded, and markets can be created and traded. Resolution is next. See [Roadmap](#roadmap).
+> **Status: early development.** The Anchor workspace and the Next.js app are scaffolded, and markets can be created and traded. Markets can also be closed and an outcome proposed; disputes and finalizing are next. See [Roadmap](#roadmap).
 
 ## How it works
 

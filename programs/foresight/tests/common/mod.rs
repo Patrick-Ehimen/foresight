@@ -299,3 +299,10 @@ pub fn update_ix(
         .to_account_metas(None),
     )
 }
+
+/// Replaces one account of an instruction.
+pub fn swap(mut ix: Instruction, from: Pubkey, to: Pubkey) -> Instruction {
+    let meta = ix.accounts.iter_mut().find(|meta| meta.pubkey == from);
+    meta.unwrap().pubkey = to;
+    ix
+}

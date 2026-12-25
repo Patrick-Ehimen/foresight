@@ -60,4 +60,14 @@ pub mod foresight {
     ) -> Result<()> {
         crate::instructions::sell::handle_sell(ctx, outcome, amount, min_proceeds, deadline)
     }
+
+    /// Closes a market whose close time has passed. Anyone may call it.
+    pub fn close_market(ctx: Context<CloseMarket>) -> Result<()> {
+        crate::instructions::close_market::handle_close_market(ctx)
+    }
+
+    /// Proposes the winning outcome of a closed market, posting the bond.
+    pub fn propose_outcome(ctx: Context<ProposeOutcome>, outcome: u8) -> Result<()> {
+        crate::instructions::propose_outcome::handle_propose_outcome(ctx, outcome)
+    }
 }

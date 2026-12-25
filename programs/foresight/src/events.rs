@@ -53,3 +53,19 @@ pub struct Traded {
     pub prices: [u64; MAX_OUTCOMES as usize],
     pub timestamp: i64,
 }
+
+#[event]
+pub struct MarketClosed {
+    pub market: Pubkey,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct OutcomeProposed {
+    pub market: Pubkey,
+    pub proposer: Pubkey,
+    pub outcome: u8,
+    pub bond: u64,
+    pub proposed_at: i64,
+    pub dispute_deadline: i64,
+}
