@@ -1,250 +1,19 @@
 mod common;
 
 use {
-    anchor_lang::{
-        prelude::{Clock, Pubkey},
-        solana_program::{instruction::Instruction, system_program},
-        AccountDeserialize, InstructionData, ToAccountMetas,
-    },
+    anchor_lang::{prelude::Pubkey, AccountDeserialize},
     anchor_spl::token,
-    common::*,
+    common::{resolution::*, *},
     foresight::{
-        events::{DisputeSettled, MarketClosed, MarketFinalized, OutcomeDisputed, OutcomeProposed},
-        Answer, CreateMarketParams, Dispute, Market, MarketStatus, Proposal, UpdateConfigParams,
-        BOND_VAULT_SEED, DISPUTE_SEED, PROPOSAL_SEED, VAULT_SEED,
+        events::{
+            DisputeExpired, DisputeSettled, MarketCancelled, MarketClosed, MarketFinalized,
+            OutcomeDisputed, OutcomeProposed,
+        },
+        Answer, Dispute, Market, MarketStatus, Proposal, UpdateConfigParams, RULING_WINDOW,
+        VAULT_SEED,
     },
-    litesvm::LiteSVM,
-    solana_keypair::Keypair,
     solana_signer::Signer,
 };
-
-const START_BALANCE: u64 = 1_000_000_000;
-/// Set by `common::params`.
-const BOND: u64 = 50_000_000;
-const DISPUTE_WINDOW: i64 = 3_600;
-/// 1% of the bond.
-const FEE: u64 = 500_000;
-
-/// One of the `Env::send*` methods, which differ in who signs.
-type Send = fn(&mut Env, Instruction) -> Result<Vec<String>, Vec<String>>;
-
-struct Env {
-    svm: LiteSVM,
-    admin: Keypair,
-    market: Pubkey,
-    /// Has no role in the market.
-    proposer: Keypair,
-    proposer_collateral: Pubkey,
-    disputer: Keypair,
-    disputer_collateral: Pubkey,
-    treasury_collateral: Pubkey,
-}
-
-/// An open three-outcome market, and a funded proposer and disputer.
-fn env() -> Env {
-    let (mut svm, admin) = setup_initialized();
-    let market = new_market(&mut svm, &admin, 1);
-    let proposer = funded(&mut svm);
-    let proposer_collateral =
-        token_account(&mut svm, COLLATERAL_MINT, proposer.pubkey(), START_BALANCE);
-    let disputer = funded(&mut svm);
-    let disputer_collateral =
-        token_account(&mut svm, COLLATERAL_MINT, disputer.pubkey(), START_BALANCE);
-    let treasury = load_config(&svm).treasury;
-    let treasury_collateral = token_account(&mut svm, COLLATERAL_MINT, treasury, 0);
-    Env {
-        svm,
-        admin,
-        market,
-        proposer,
-        proposer_collateral,
-        disputer,
-        disputer_collateral,
-        treasury_collateral,
-    }
-}
-
-fn new_market(svm: &mut LiteSVM, creator: &Keypair, market_id: u64) -> Pubkey {
-    let collateral = token_account(svm, COLLATERAL_MINT, creator.pubkey(), START_BALANCE);
-    let params = CreateMarketParams {
-        market_id,
-        question_hash: [9; 32],
-        outcome_count: 3,
-        liquidity: 100_000_000,
-        close_time: svm.get_sysvar::<Clock>().unix_timestamp + 3_600,
-    };
-    let ix = create_market_ix(&creator.pubkey(), &collateral, &params);
-    send(svm, ix, &[creator]).unwrap();
-    market_pda(&creator.pubkey(), market_id).0
-}
-
-fn close_ix(market: Pubkey) -> Instruction {
-    Instruction::new_with_bytes(
-        foresight::id(),
-        &foresight::instruction::CloseMarket {}.data(),
-        foresight::accounts::CloseMarket { market }.to_account_metas(None),
-    )
-}
-
-fn proposal_pda(market: &Pubkey) -> (Pubkey, u8) {
-    pda(&[PROPOSAL_SEED, market.as_ref()])
-}
-
-fn dispute_pda(market: &Pubkey) -> (Pubkey, u8) {
-    pda(&[DISPUTE_SEED, market.as_ref()])
-}
-
-fn bond_vault_pda(market: &Pubkey) -> (Pubkey, u8) {
-    pda(&[BOND_VAULT_SEED, market.as_ref()])
-}
-
-impl Env {
-    fn load(&self) -> Market {
-        load_market(&self.svm, &self.market)
-    }
-
-    fn set_time(&mut self, unix_timestamp: i64) {
-        let mut clock = self.svm.get_sysvar::<Clock>();
-        clock.unix_timestamp = unix_timestamp;
-        self.svm.set_sysvar(&clock);
-    }
-
-    fn send(&mut self, ix: Instruction) -> Result<Vec<String>, Vec<String>> {
-        send(&mut self.svm, ix, &[&self.proposer])
-    }
-
-    /// Moves to the close time and closes the market.
-    fn close(&mut self) {
-        self.set_time(self.load().close_time);
-        self.send(close_ix(self.market)).unwrap();
-    }
-
-    fn propose_ix(&self, outcome: u8) -> Instruction {
-        Instruction::new_with_bytes(
-            foresight::id(),
-            &foresight::instruction::ProposeOutcome { outcome }.data(),
-            foresight::accounts::ProposeOutcome {
-                proposer: self.proposer.pubkey(),
-                config: config_pda(),
-                market: self.market,
-                proposal: proposal_pda(&self.market).0,
-                collateral_mint: COLLATERAL_MINT,
-                bond_vault: bond_vault_pda(&self.market).0,
-                proposer_collateral: self.proposer_collateral,
-                token_program: token::ID,
-                system_program: system_program::ID,
-            }
-            .to_account_metas(None),
-        )
-    }
-
-    fn dispute_ix(&self) -> Instruction {
-        Instruction::new_with_bytes(
-            foresight::id(),
-            &foresight::instruction::Dispute {}.data(),
-            foresight::accounts::DisputeOutcome {
-                disputer: self.disputer.pubkey(),
-                config: config_pda(),
-                market: self.market,
-                proposal: proposal_pda(&self.market).0,
-                dispute: dispute_pda(&self.market).0,
-                collateral_mint: COLLATERAL_MINT,
-                bond_vault: bond_vault_pda(&self.market).0,
-                disputer_collateral: self.disputer_collateral,
-                token_program: token::ID,
-                system_program: system_program::ID,
-            }
-            .to_account_metas(None),
-        )
-    }
-
-    fn settle_ix(&self, ruling: Answer) -> Instruction {
-        Instruction::new_with_bytes(
-            foresight::id(),
-            &foresight::instruction::SettleDispute { ruling }.data(),
-            foresight::accounts::SettleDispute {
-                admin: self.admin.pubkey(),
-                config: config_pda(),
-                market: self.market,
-                proposal: proposal_pda(&self.market).0,
-                dispute: dispute_pda(&self.market).0,
-                collateral_mint: COLLATERAL_MINT,
-                bond_vault: bond_vault_pda(&self.market).0,
-                proposer_collateral: self.proposer_collateral,
-                disputer_collateral: self.disputer_collateral,
-                treasury_collateral: self.treasury_collateral,
-                token_program: token::ID,
-            }
-            .to_account_metas(None),
-        )
-    }
-
-    fn finalize_ix(&self) -> Instruction {
-        Instruction::new_with_bytes(
-            foresight::id(),
-            &foresight::instruction::Finalize {}.data(),
-            foresight::accounts::Finalize {
-                config: config_pda(),
-                market: self.market,
-                proposal: proposal_pda(&self.market).0,
-                collateral_mint: COLLATERAL_MINT,
-                bond_vault: bond_vault_pda(&self.market).0,
-                proposer_collateral: self.proposer_collateral,
-                token_program: token::ID,
-            }
-            .to_account_metas(None),
-        )
-    }
-
-    fn send_as_disputer(&mut self, ix: Instruction) -> Result<Vec<String>, Vec<String>> {
-        send(&mut self.svm, ix, &[&self.disputer])
-    }
-
-    fn send_as_admin(&mut self, ix: Instruction) -> Result<Vec<String>, Vec<String>> {
-        send(&mut self.svm, ix, &[&self.admin])
-    }
-
-    /// Closes the market and proposes `outcome`. Returns the dispute deadline.
-    fn propose(&mut self, outcome: u8) -> i64 {
-        self.close();
-        self.send(self.propose_ix(outcome)).unwrap();
-        self.load().close_time + DISPUTE_WINDOW
-    }
-
-    /// Gets to a disputed proposal of `outcome`.
-    fn propose_and_dispute(&mut self, outcome: u8) {
-        self.propose(outcome);
-        self.send_as_disputer(self.dispute_ix()).unwrap();
-    }
-
-    /// Balances of the proposer, disputer, treasury and collateral vault.
-    fn balances(&self) -> [u64; 4] {
-        [
-            self.proposer_collateral,
-            self.disputer_collateral,
-            self.treasury_collateral,
-            pda(&[VAULT_SEED, self.market.as_ref()]).0,
-        ]
-        .map(|address| token_balance(&self.svm, &address))
-    }
-
-    fn bonds(&self) -> u64 {
-        token_balance(&self.svm, &bond_vault_pda(&self.market).0)
-    }
-
-    /// Asserts the error, and that the market and balances are unchanged.
-    #[track_caller]
-    fn assert_rejected_from(&mut self, send: Send, ix: Instruction, error: &str) {
-        let before = (self.load(), self.balances());
-        assert_fails_with(send(self, ix), error);
-        assert_eq!((self.load(), self.balances()), before);
-    }
-
-    #[track_caller]
-    fn assert_rejected(&mut self, ix: Instruction, error: &str) {
-        self.assert_rejected_from(Self::send, ix, error);
-    }
-}
 
 #[test]
 fn anyone_closes_a_market_at_its_close_time() {
@@ -460,6 +229,7 @@ fn disputing_escrows_a_matching_bond() {
     assert_eq!(event.market, env.market);
     assert_eq!(event.disputer, env.disputer.pubkey());
     assert_eq!(event.bond, BOND);
+    assert_eq!(event.ruling_deadline, deadline - 1 + RULING_WINDOW);
     assert_eq!(event.timestamp, deadline - 1);
 
     let (address, bump) = dispute_pda(&env.market);
@@ -471,6 +241,7 @@ fn disputing_escrows_a_matching_bond() {
             disputer: env.disputer.pubkey(),
             bond: BOND,
             created_at: deadline - 1,
+            ruling_deadline: deadline - 1 + RULING_WINDOW,
             bump,
         }
     );
@@ -633,4 +404,66 @@ fn rejects_another_markets_accounts() {
         let ix = swap(env.settle_ix(Answer::Invalid), from, to);
         env.assert_rejected_from(Env::send_as_admin, ix, "ConstraintSeeds");
     }
+}
+
+#[test]
+fn disputes_expire_when_the_arbiter_is_late() {
+    let mut env = env();
+    let before = env.balances();
+    env.propose_and_dispute(1);
+    let deadline = env.load().close_time + RULING_WINDOW;
+    env.set_time(deadline - 1);
+    env.assert_rejected(env.expire_ix(), "RulingWindowNotEnded");
+
+    env.set_time(deadline);
+    env.assert_rejected_from(
+        Env::send_as_admin,
+        env.settle_ix(Answer::Outcome(1)),
+        "RulingWindowEnded",
+    );
+    let logs = env.send(env.expire_ix()).unwrap();
+    let event: DisputeExpired = decode_event(&logs);
+    assert_eq!((event.market, event.timestamp), (env.market, deadline));
+    assert_eq!(env.balances(), before);
+    assert_eq!(env.bonds(), 0);
+    assert_eq!(env.load().status, MarketStatus::Settled);
+    assert_eq!(env.load().answer, Some(Answer::Invalid));
+
+    env.assert_rejected(env.expire_ix(), "MarketNotDisputed");
+    env.assert_rejected(env.finalize_ix(), "MarketInvalid");
+    env.send(env.cancel_ix()).unwrap();
+}
+
+#[test]
+fn expired_bonds_only_go_to_their_owners() {
+    let mut env = env();
+    env.propose_and_dispute(1);
+    env.set_time(env.load().close_time + RULING_WINDOW);
+    let stranger = Pubkey::new_unique();
+    let theirs = token_account(&mut env.svm, COLLATERAL_MINT, stranger, 0);
+    for account in [env.proposer_collateral, env.disputer_collateral] {
+        let ix = swap(env.expire_ix(), account, theirs);
+        env.assert_rejected(ix, "ConstraintTokenOwner");
+    }
+}
+
+#[test]
+fn only_invalid_markets_are_cancelled() {
+    let mut env = env();
+    env.assert_rejected(env.cancel_ix(), "MarketNotCancellable");
+    env.propose_and_dispute(1);
+    env.assert_rejected(env.cancel_ix(), "MarketNotCancellable");
+    env.send_as_admin(env.settle_ix(Answer::Invalid)).unwrap();
+
+    let logs = env.send(env.cancel_ix()).unwrap();
+    assert_eq!(decode_event::<MarketCancelled>(&logs).market, env.market);
+    assert_eq!(env.load().status, MarketStatus::Cancelled);
+    env.assert_rejected(env.cancel_ix(), "MarketNotCancellable");
+
+    // A ruling with a real answer must be finalized instead.
+    let mut env = self::env();
+    env.propose_and_dispute(1);
+    env.send_as_admin(env.settle_ix(Answer::Outcome(0)))
+        .unwrap();
+    env.assert_rejected(env.cancel_ix(), "MarketNotCancellable");
 }

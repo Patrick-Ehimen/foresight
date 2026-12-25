@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 
-use super::bond::post_bond;
+use super::payment::post_bond;
 use crate::{
     constants::*,
     error::ForesightError,
@@ -70,7 +70,7 @@ pub struct DisputeOutcome<'info> {
 pub fn handle_dispute(ctx: Context<DisputeOutcome>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let accounts = ctx.accounts;
-    accounts
+    let ruling_deadline = accounts
         .market
         .dispute(accounts.proposal.dispute_deadline, now)?;
 
@@ -89,6 +89,7 @@ pub fn handle_dispute(ctx: Context<DisputeOutcome>) -> Result<()> {
         disputer: accounts.disputer.key(),
         bond,
         created_at: now,
+        ruling_deadline,
         bump: ctx.bumps.dispute,
     });
 
@@ -96,6 +97,7 @@ pub fn handle_dispute(ctx: Context<DisputeOutcome>) -> Result<()> {
         market: accounts.market.key(),
         disputer: accounts.disputer.key(),
         bond,
+        ruling_deadline,
         timestamp: now,
     });
     Ok(())

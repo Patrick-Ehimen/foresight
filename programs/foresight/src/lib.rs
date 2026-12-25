@@ -85,4 +85,26 @@ pub mod foresight {
     pub fn finalize(ctx: Context<Finalize>) -> Result<()> {
         crate::instructions::finalize::handle_finalize(ctx)
     }
+
+    /// Voids a market whose dispute got no ruling in time, refunding both
+    /// bonds. Anyone may call it.
+    pub fn expire_dispute(ctx: Context<ExpireDispute>) -> Result<()> {
+        crate::instructions::expire_dispute::handle_expire_dispute(ctx)
+    }
+
+    /// Cancels an invalid market, which opens refunds. Anyone may call it.
+    pub fn cancel_market(ctx: Context<CancelMarket>) -> Result<()> {
+        crate::instructions::cancel_market::handle_cancel_market(ctx)
+    }
+
+    /// Burns `amount` outcome tokens for their payout: 1:1 for the winner of a
+    /// resolved market, or an equal share for any outcome of a cancelled one.
+    pub fn redeem(ctx: Context<Redeem>, outcome: u8, amount: u64) -> Result<()> {
+        crate::instructions::redeem::handle_redeem(ctx, outcome, amount)
+    }
+
+    /// Pays the creator everything in the vault that holders aren't owed.
+    pub fn withdraw_liquidity(ctx: Context<WithdrawLiquidity>) -> Result<()> {
+        crate::instructions::withdraw_liquidity::handle_withdraw_liquidity(ctx)
+    }
 }

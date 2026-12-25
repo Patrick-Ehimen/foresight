@@ -13,6 +13,9 @@ pub struct Dispute {
     /// In collateral base units. Always equal to the proposer's bond.
     pub bond: u64,
     pub created_at: i64,
+    /// The arbiter can rule strictly before this time; from it on, anyone can
+    /// expire the dispute.
+    pub ruling_deadline: i64,
     pub bump: u8,
 }
 

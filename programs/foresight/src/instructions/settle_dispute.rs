@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 
-use super::bond::pay_from_bonds;
+use super::payment::pay_from_market;
 use crate::{
     constants::*,
     error::ForesightError,
@@ -23,7 +23,7 @@ pub struct SettleDispute<'info> {
         has_one = collateral_mint @ ForesightError::InvalidCollateralMint
     )]
     pub config: Box<Account<'info, Config>>,
-    /// Must be disputed.
+    /// Must be disputed, with time left to rule.
     #[account(
         mut,
         seeds = [MARKET_SEED, market.creator.as_ref(), &market.market_id.to_le_bytes()],
@@ -79,7 +79,10 @@ pub struct SettleDispute<'info> {
 
 pub fn handle_settle_dispute(ctx: Context<SettleDispute>, ruling: Answer) -> Result<()> {
     let accounts = ctx.accounts;
-    accounts.market.settle(ruling)?;
+    let now = Clock::get()?.unix_timestamp;
+    accounts
+        .market
+        .settle(ruling, accounts.dispute.ruling_deadline, now)?;
     let payouts = BondPayouts::new(
         accounts.market.bond,
         accounts.market.fee_bps,
@@ -92,7 +95,7 @@ pub fn handle_settle_dispute(ctx: Context<SettleDispute>, ruling: Answer) -> Res
         (&accounts.disputer_collateral, payouts.disputer),
         (&accounts.treasury_collateral, payouts.fee),
     ] {
-        pay_from_bonds(
+        pay_from_market(
             &accounts.market,
             &accounts.bond_vault,
             to,
@@ -109,7 +112,7 @@ pub fn handle_settle_dispute(ctx: Context<SettleDispute>, ruling: Answer) -> Res
         proposer_payout: payouts.proposer,
         disputer_payout: payouts.disputer,
         fee: payouts.fee,
-        timestamp: Clock::get()?.unix_timestamp,
+        timestamp: now,
     });
     Ok(())
 }

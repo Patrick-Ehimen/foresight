@@ -2,6 +2,8 @@
 //! and uses only part of it.
 #![allow(dead_code)]
 
+pub mod resolution;
+
 use {
     anchor_lang::{
         prelude::{AccountMeta, Pubkey},

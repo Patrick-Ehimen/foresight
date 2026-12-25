@@ -32,6 +32,11 @@ pub const MIN_DISPUTE_WINDOW: i64 = 60;
 #[constant]
 pub const MAX_DISPUTE_WINDOW: i64 = 14 * 24 * 60 * 60;
 
+/// How long the arbiter has to rule on a dispute: 7 days. After that anyone can
+/// expire the dispute, so an absent arbiter can't lock funds forever.
+#[constant]
+pub const RULING_WINDOW: i64 = 7 * 24 * 60 * 60;
+
 #[constant]
 pub const MARKET_SEED: &[u8] = b"market";
 #[constant]

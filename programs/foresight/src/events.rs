@@ -75,6 +75,7 @@ pub struct OutcomeDisputed {
     pub market: Pubkey,
     pub disputer: Pubkey,
     pub bond: u64,
+    pub ruling_deadline: i64,
     pub timestamp: i64,
 }
 
@@ -94,5 +95,38 @@ pub struct MarketFinalized {
     pub market: Pubkey,
     /// The winning outcome.
     pub outcome: u8,
+    pub timestamp: i64,
+}
+
+/// The arbiter missed the ruling deadline. Both bonds were refunded.
+#[event]
+pub struct DisputeExpired {
+    pub market: Pubkey,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct MarketCancelled {
+    pub market: Pubkey,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct Redeemed {
+    pub market: Pubkey,
+    pub holder: Pubkey,
+    pub outcome: u8,
+    /// Outcome tokens burned.
+    pub amount: u64,
+    /// Collateral paid.
+    pub payout: u64,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct LiquidityWithdrawn {
+    pub market: Pubkey,
+    pub creator: Pubkey,
+    pub amount: u64,
     pub timestamp: i64,
 }

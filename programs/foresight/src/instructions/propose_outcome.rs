@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 
-use super::bond::post_bond;
+use super::payment::post_bond;
 use crate::{
     constants::*,
     error::ForesightError,

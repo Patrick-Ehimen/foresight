@@ -1,4 +1,4 @@
-//! Moving bonds in and out of a market's bond vault.
+//! Collateral transfers shared by the resolution and payout instructions.
 
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, TransferChecked};
@@ -29,10 +29,10 @@ pub(crate) fn post_bond<'info>(
     )
 }
 
-/// Pays `amount` out of the vault, signed by the market.
-pub(crate) fn pay_from_bonds<'info>(
+/// Pays `amount` from one of the market's token accounts, signed by the market.
+pub(crate) fn pay_from_market<'info>(
     market: &Account<'info, Market>,
-    bond_vault: &Account<'info, TokenAccount>,
+    from: &Account<'info, TokenAccount>,
     to: &Account<'info, TokenAccount>,
     mint: &Account<'info, Mint>,
     token_program: &Program<'info, Token>,
@@ -46,7 +46,7 @@ pub(crate) fn pay_from_bonds<'info>(
             CpiContext::new_with_signer(
                 token_program.key(),
                 TransferChecked {
-                    from: bond_vault.to_account_info(),
+                    from: from.to_account_info(),
                     mint: mint.to_account_info(),
                     to: to.to_account_info(),
                     authority: market.to_account_info(),

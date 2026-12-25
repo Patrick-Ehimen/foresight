@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 
-use super::bond::pay_from_bonds;
+use super::payment::pay_from_market;
 use crate::{
     constants::*,
     error::ForesightError,
@@ -63,7 +63,7 @@ pub fn handle_finalize(ctx: Context<Finalize>) -> Result<()> {
         .market
         .finalize(proposal.outcome, proposal.dispute_deadline, now)?;
 
-    pay_from_bonds(
+    pay_from_market(
         &accounts.market,
         &accounts.bond_vault,
         &accounts.proposer_collateral,

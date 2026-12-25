@@ -53,7 +53,8 @@ pub struct Market {
 
     /// LMSR liquidity parameter `b`, in collateral base units.
     pub liquidity: u64,
-    /// Outcome tokens sold, by outcome. Entries past `outcome_count` stay 0.
+    /// Outcome tokens sold and not yet redeemed, by outcome. Holders can burn
+    /// tokens directly, so this is at least the mint's supply. Entries past `outcome_count` stay 0.
     pub quantities: [u64; MAX_OUTCOMES as usize],
     pub outcome_count: u8,
 
@@ -117,28 +118,56 @@ impl Market {
         Ok(deadline)
     }
 
-    /// Proposed to Disputed. Allowed strictly before `deadline`.
-    pub fn dispute(&mut self, deadline: i64, now: i64) -> Result<()> {
+    /// Proposed to Disputed. Allowed strictly before `deadline`. Returns the
+    /// arbiter's deadline.
+    pub fn dispute(&mut self, deadline: i64, now: i64) -> Result<i64> {
         require!(
             self.status == MarketStatus::Proposed,
             ForesightError::MarketNotProposed
         );
         require!(now < deadline, ForesightError::DisputeWindowEnded);
+        let ruling_deadline = now
+            .checked_add(RULING_WINDOW)
+            .ok_or(ForesightError::MathOverflow)?;
         self.status = MarketStatus::Disputed;
-        Ok(())
+        Ok(ruling_deadline)
     }
 
-    /// Disputed to Settled.
-    pub fn settle(&mut self, ruling: Answer) -> Result<()> {
+    /// Disputed to Settled, by a ruling made strictly before `deadline`.
+    pub fn settle(&mut self, ruling: Answer, deadline: i64, now: i64) -> Result<()> {
         require!(
             self.status == MarketStatus::Disputed,
             ForesightError::MarketNotDisputed
         );
+        require!(now < deadline, ForesightError::RulingWindowEnded);
         if let Answer::Outcome(outcome) = ruling {
             require!(outcome < self.outcome_count, ForesightError::InvalidOutcome);
         }
         self.answer = Some(ruling);
         self.status = MarketStatus::Settled;
+        Ok(())
+    }
+
+    /// Disputed to Settled as invalid, from `deadline` on: without a ruling
+    /// there is no trustworthy answer.
+    pub fn expire(&mut self, deadline: i64, now: i64) -> Result<()> {
+        require!(
+            self.status == MarketStatus::Disputed,
+            ForesightError::MarketNotDisputed
+        );
+        require!(now >= deadline, ForesightError::RulingWindowNotEnded);
+        self.answer = Some(Answer::Invalid);
+        self.status = MarketStatus::Settled;
+        Ok(())
+    }
+
+    /// Settled to Cancelled, if the market is invalid.
+    pub fn cancel(&mut self) -> Result<()> {
+        require!(
+            self.status == MarketStatus::Settled && self.answer == Some(Answer::Invalid),
+            ForesightError::MarketNotCancellable
+        );
+        self.status = MarketStatus::Cancelled;
         Ok(())
     }
 
@@ -165,6 +194,55 @@ impl Market {
         self.answer = Some(Answer::Outcome(finalized.outcome));
         self.status = MarketStatus::Resolved;
         Ok(finalized)
+    }
+
+    /// Removes `amount` tokens of `outcome` from circulation and returns their
+    /// payout. A cancelled market pays `1/n` per token, rounded down, which is
+    /// what a complete set is worth split over its `n` tokens.
+    pub fn redeem(&mut self, outcome: u8, amount: u64) -> Result<u64> {
+        require!(outcome < self.outcome_count, ForesightError::InvalidOutcome);
+        require!(amount > 0, ForesightError::ZeroAmount);
+        let payout = match (self.status, self.answer) {
+            (MarketStatus::Resolved, Some(Answer::Outcome(winner))) => {
+                require!(outcome == winner, ForesightError::LosingOutcome);
+                amount
+            }
+            (MarketStatus::Cancelled, _) => amount / u64::from(self.outcome_count),
+            _ => return err!(ForesightError::MarketNotPayable),
+        };
+        // Don't burn tokens for nothing.
+        require!(payout > 0, ForesightError::PayoutTooSmall);
+
+        let quantity = &mut self.quantities[usize::from(outcome)];
+        *quantity = quantity
+            .checked_sub(amount)
+            .ok_or(ForesightError::InsufficientQuantity)?;
+        Ok(payout)
+    }
+
+    /// The most that `redeem` can still pay out in total.
+    ///
+    /// The vault always covers it. LMSR keeps at least `C(q)` in the vault, and
+    /// `C(q) = b * ln(sum(exp(q_i / b)))` is at least `max(q)`, which is at
+    /// least both `q_winner` and `sum(q) / n`. Rounding each payout down only
+    /// lowers the total.
+    pub fn owed(&self) -> Result<u64> {
+        match (self.status, self.answer) {
+            (MarketStatus::Resolved, Some(Answer::Outcome(winner))) => {
+                Ok(self.quantities[usize::from(winner)])
+            }
+            (MarketStatus::Cancelled, _) => {
+                let total: u128 = self
+                    .active_quantities()
+                    .iter()
+                    .copied()
+                    .map(u128::from)
+                    .sum();
+                u64::try_from(total / u128::from(self.outcome_count))
+                    .map_err(|_| ForesightError::MathOverflow.into())
+            }
+            _ => err!(ForesightError::MarketNotPayable),
+        }
     }
 
     /// Runs a CPI with the market PDA's signer seeds.
@@ -198,6 +276,8 @@ pub fn validate_market_terms(liquidity: u64, close_time: i64, now: i64) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::math::lmsr::{buy_cost, required_deposit};
+    use proptest::prelude::*;
 
     const NOW: i64 = 1_800_000_000;
 
@@ -277,7 +357,7 @@ mod tests {
             let mut market = market(status);
             let result = market.dispute(NOW, NOW - 1);
             if status == MarketStatus::Proposed {
-                result.unwrap();
+                assert_eq!(result.unwrap(), NOW - 1 + RULING_WINDOW);
                 assert_eq!(market.status, MarketStatus::Disputed);
             } else {
                 assert_eq!(result.err(), Some(ForesightError::MarketNotProposed.into()));
@@ -300,7 +380,7 @@ mod tests {
     fn only_disputed_markets_settle() {
         for status in ALL_STATUSES {
             let mut market = market(status);
-            let result = market.settle(Answer::Invalid);
+            let result = market.settle(Answer::Invalid, NOW, NOW - 1);
             if status == MarketStatus::Disputed {
                 result.unwrap();
                 assert_eq!(market.status, MarketStatus::Settled);
@@ -312,9 +392,118 @@ mod tests {
         }
         let mut market = market(MarketStatus::Disputed);
         assert_eq!(
-            market.settle(Answer::Outcome(3)).err(),
+            market.settle(Answer::Outcome(3), NOW, NOW - 1).err(),
             Some(ForesightError::InvalidOutcome.into())
         );
+    }
+
+    /// At any time a dispute can be either ruled on or expired, never both.
+    #[test]
+    fn expiring_starts_when_ruling_stops() {
+        for now in [i64::MIN, NOW - 1, NOW, NOW + 1, i64::MAX] {
+            let ruling = Answer::Outcome(0);
+            let can_rule = market(MarketStatus::Disputed)
+                .settle(ruling, NOW, now)
+                .is_ok();
+            let mut market = market(MarketStatus::Disputed);
+            assert_eq!(market.expire(NOW, now).is_ok(), !can_rule);
+            if !can_rule {
+                assert_eq!(market.status, MarketStatus::Settled);
+                assert_eq!(market.answer, Some(Answer::Invalid));
+            }
+        }
+        for status in ALL_STATUSES {
+            let result = market(status).expire(NOW, NOW);
+            assert_eq!(result.is_ok(), status == MarketStatus::Disputed);
+        }
+    }
+
+    #[test]
+    fn only_settled_invalid_markets_cancel() {
+        for status in ALL_STATUSES {
+            for answer in [None, Some(Answer::Outcome(0)), Some(Answer::Invalid)] {
+                let mut market = market(status);
+                market.answer = answer;
+                let allowed = status == MarketStatus::Settled && answer == Some(Answer::Invalid);
+                assert_eq!(market.cancel().is_ok(), allowed);
+                let expected = if allowed {
+                    MarketStatus::Cancelled
+                } else {
+                    status
+                };
+                assert_eq!(market.status, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn only_final_markets_pay() {
+        for status in ALL_STATUSES {
+            let mut market = market(status);
+            market.quantities[0] = 9;
+            market.answer = Some(match status {
+                MarketStatus::Cancelled => Answer::Invalid,
+                _ => Answer::Outcome(0),
+            });
+            let expected = match status {
+                MarketStatus::Resolved => 9,
+                MarketStatus::Cancelled => 3,
+                _ => {
+                    let error = Some(ForesightError::MarketNotPayable.into());
+                    assert_eq!(market.owed().err(), error);
+                    assert_eq!(market.redeem(0, 9).err(), error);
+                    assert_eq!(market.quantities[0], 9);
+                    continue;
+                }
+            };
+            assert_eq!(market.owed().unwrap(), expected);
+            assert_eq!(market.redeem(0, 9).unwrap(), expected);
+            assert_eq!(market.owed().unwrap(), 0);
+        }
+    }
+
+    proptest! {
+        /// Whatever was traded and however holders split their redemptions, the
+        /// vault covers what is owed, even once the creator has withdrawn
+        /// everything else.
+        #[test]
+        fn the_vault_covers_every_redemption(
+            outcome_count in MIN_OUTCOMES..=MAX_OUTCOMES,
+            liquidity in MIN_LIQUIDITY..=1_000 * MIN_LIQUIDITY,
+            buys in prop::collection::vec((any::<u8>(), 1..=50 * MIN_LIQUIDITY), 1..12),
+            winner in prop::option::of(any::<u8>()),
+            chunks in prop::collection::vec(1..=20 * MIN_LIQUIDITY, 1..8),
+        ) {
+            let mut market = market(MarketStatus::Open);
+            market.outcome_count = outcome_count;
+            market.liquidity = liquidity;
+            let mut vault = required_deposit(liquidity, outcome_count).unwrap();
+            for (outcome, amount) in buys {
+                let outcome = usize::from(outcome % outcome_count);
+                vault += buy_cost(market.active_quantities(), liquidity, outcome, amount).unwrap();
+                market.quantities[outcome] += amount;
+            }
+            (market.status, market.answer) = match winner {
+                Some(w) => (MarketStatus::Resolved, Some(Answer::Outcome(w % outcome_count))),
+                None => (MarketStatus::Cancelled, Some(Answer::Invalid)),
+            };
+
+            prop_assert!(market.owed().unwrap() <= vault);
+            vault = market.owed().unwrap();
+
+            let mut chunks = chunks.into_iter().cycle();
+            for outcome in 0..outcome_count {
+                while market.quantities[usize::from(outcome)] > 0 {
+                    let left = market.quantities[usize::from(outcome)];
+                    let Ok(payout) = market.redeem(outcome, chunks.next().unwrap().min(left)) else {
+                        break; // A losing outcome, or a remainder worth nothing.
+                    };
+                    prop_assert!(payout <= vault);
+                    vault -= payout;
+                    prop_assert!(market.owed().unwrap() <= vault);
+                }
+            }
+        }
     }
 
     #[test]

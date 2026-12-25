@@ -55,4 +55,20 @@ pub enum ForesightError {
     MarketNotFinalizable,
     #[msg("The market was ruled invalid, so it must be cancelled instead")]
     MarketInvalid,
+    #[msg("The arbiter's time to rule has ended")]
+    RulingWindowEnded,
+    #[msg("The arbiter still has time to rule")]
+    RulingWindowNotEnded,
+    #[msg("Only a market ruled invalid can be cancelled")]
+    MarketNotCancellable,
+    #[msg("The market is not resolved or cancelled yet")]
+    MarketNotPayable,
+    #[msg("This outcome did not win")]
+    LosingOutcome,
+    #[msg("The amount is too small to pay out anything")]
+    PayoutTooSmall,
+    #[msg("Only the market's creator can do this")]
+    NotCreator,
+    #[msg("Everything left in the vault is owed to token holders")]
+    NothingToWithdraw,
 }
