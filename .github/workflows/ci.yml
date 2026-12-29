@@ -75,6 +75,12 @@ jobs:
       - name: Build programs
         run: anchor build
 
+      - name: Check the frontend's copies are current
+        run: |
+          diff target/idl/foresight.json app/idl/foresight.json
+          diff target/types/foresight.ts app/idl/foresight.ts
+          diff target/types/foresight_errors.ts app/idl/foresight_errors.ts
+
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
 
@@ -112,6 +118,9 @@ jobs:
         run: |
           pnpm exec next typegen
           pnpm exec tsc --noEmit
+
+      - name: Run tests
+        run: pnpm test
 
       - name: Build
         run: pnpm build
