@@ -11,6 +11,12 @@ use crate::{
 
 /// Records the arbiter's ruling and pays out both bonds. The arbiter is the
 /// config admin in v1.
+///
+/// Proposer, disputer and treasury can be the same wallet, so their token
+/// accounts are marked `dup`. Without it Anchor rejects the repeated account,
+/// and one wallet on two sides could leave the market stuck. Repeats are safe
+/// here: the token program does every write, and the balances loaded are never
+/// used.
 #[derive(Accounts)]
 pub struct SettleDispute<'info> {
     /// The arbiter. Must be the admin stored in `config`.
@@ -55,6 +61,7 @@ pub struct SettleDispute<'info> {
     /// ruling by closing one.
     #[account(
         mut,
+        dup,
         token::mint = collateral_mint,
         token::authority = proposal.proposer
     )]
@@ -62,6 +69,7 @@ pub struct SettleDispute<'info> {
     /// Any collateral account the disputer owns.
     #[account(
         mut,
+        dup,
         token::mint = collateral_mint,
         token::authority = dispute.disputer
     )]
@@ -69,6 +77,7 @@ pub struct SettleDispute<'info> {
     /// Receives the fee. Any collateral account the treasury wallet owns.
     #[account(
         mut,
+        dup,
         token::mint = collateral_mint,
         token::authority = config.treasury
     )]

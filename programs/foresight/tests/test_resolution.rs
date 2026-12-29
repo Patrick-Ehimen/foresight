@@ -467,3 +467,94 @@ fn only_invalid_markets_are_cancelled() {
         .unwrap();
     env.assert_rejected(env.cancel_ix(), "MarketNotCancellable");
 }
+
+/// Makes the proposer the disputer too, so one account is due both bonds.
+fn propose_and_dispute_alone(env: &mut Env) {
+    env.disputer = env.proposer.insecure_clone();
+    env.disputer_collateral = env.proposer_collateral;
+    env.propose_and_dispute(1);
+}
+
+#[test]
+fn proposer_who_disputes_cannot_block_the_ruling() {
+    for (ruling, fee) in [
+        (Answer::Outcome(1), FEE),
+        (Answer::Outcome(0), FEE),
+        (Answer::Invalid, 0),
+    ] {
+        let mut env = env();
+        let vault = env.balances()[3];
+        propose_and_dispute_alone(&mut env);
+        env.send_as_admin(env.settle_ix(ruling)).unwrap();
+
+        // Both bonds come back to the one account, less any fee.
+        let balance = START_BALANCE - fee;
+        assert_eq!(env.balances(), [balance, balance, fee, vault]);
+        assert_eq!(env.bonds(), 0);
+        assert_eq!(env.load().answer, Some(ruling));
+        match ruling {
+            Answer::Outcome(_) => env.send(env.finalize_ix()).unwrap(),
+            Answer::Invalid => env.send(env.cancel_ix()).unwrap(),
+        };
+    }
+}
+
+#[test]
+fn proposer_who_disputes_cannot_block_the_expiry() {
+    let mut env = env();
+    let before = env.balances();
+    propose_and_dispute_alone(&mut env);
+    env.set_time(env.load().close_time + RULING_WINDOW);
+    env.send(env.expire_ix()).unwrap();
+
+    assert_eq!(env.balances(), before);
+    assert_eq!(env.bonds(), 0);
+    env.send(env.cancel_ix()).unwrap();
+}
+
+/// The treasury's share and a bond can be due to the same account, or all
+/// three to one.
+#[test]
+fn treasury_can_be_a_party_to_the_dispute() {
+    for (is_proposer, is_disputer) in [(true, false), (false, true), (true, true)] {
+        for (ruling, proposer_wins) in [(Answer::Outcome(1), true), (Answer::Outcome(0), false)] {
+            let mut env = env();
+            let params = UpdateConfigParams {
+                treasury: Some(if is_proposer {
+                    env.proposer.pubkey()
+                } else {
+                    env.disputer.pubkey()
+                }),
+                ..Default::default()
+            };
+            env.send_as_admin(update_ix(&env.admin.pubkey(), None, params))
+                .unwrap();
+            env.treasury_collateral = if is_proposer {
+                env.proposer_collateral
+            } else {
+                env.disputer_collateral
+            };
+            if is_proposer && is_disputer {
+                propose_and_dispute_alone(&mut env);
+            } else {
+                env.propose_and_dispute(1);
+            }
+            env.send_as_admin(env.settle_ix(ruling)).unwrap();
+
+            assert_eq!(env.bonds(), 0);
+            let [proposer, disputer, treasury, _] = env.balances();
+            if is_proposer && is_disputer {
+                assert_eq!(treasury, START_BALANCE);
+                continue;
+            }
+            assert_eq!(proposer + disputer, 2 * START_BALANCE);
+            let (winner, treasury_wins) = if proposer_wins {
+                (proposer, is_proposer)
+            } else {
+                (disputer, is_disputer)
+            };
+            let fee = if treasury_wins { 0 } else { FEE };
+            assert_eq!(winner, START_BALANCE + BOND - fee);
+        }
+    }
+}
