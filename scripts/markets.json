@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "liquidity": 1000,
+    "closeTime": "2027-03-31T16:00:00Z",
+    "metadata": {
+      "question": "Will SOL trade above $300 on March 31, 2027?",
+      "description": "Resolves Yes if the Coinbase SOL-USD spot price is above $300.00 at 16:00 UTC on March 31, 2027. Otherwise it resolves No.",
+      "category": "Crypto",
+      "outcomes": ["Yes", "No"],
+      "source": "Coinbase SOL-USD"
+    }
+  },
+  {
+    "id": 2,
+    "liquidity": 1000,
+    "closeTime": "2027-06-30T16:00:00Z",
+    "metadata": {
+      "question": "Will BTC trade above $150,000 on June 30, 2027?",
+      "description": "Resolves Yes if the Coinbase BTC-USD spot price is above $150,000.00 at 16:00 UTC on June 30, 2027. Otherwise it resolves No.",
+      "category": "Crypto",
+      "outcomes": ["Yes", "No"],
+      "source": "Coinbase BTC-USD"
+    }
+  },
+  {
+    "id": 3,
+    "liquidity": 500,
+    "closeTime": "2027-05-15T12:00:00Z",
+    "metadata": {
+      "question": "Which country's club will win the 2026–27 UEFA Champions League?",
+      "description": "Resolves to the country of the national association the winning club belongs to. Resolves to Other if that country isn't listed.",
+      "category": "Sports",
+      "outcomes": ["England", "Spain", "France", "Germany", "Other"],
+      "source": "UEFA"
+    }
+  },
+  {
+    "id": 4,
+    "liquidity": 500,
+    "closeTime": "2027-06-30T16:00:00Z",
+    "metadata": {
+      "question": "Will the Fed cut interest rates in the first half of 2027?",
+      "description": "Resolves Yes if the Federal Reserve announces a lower target range for the federal funds rate between January 1 and June 30, 2027. Otherwise it resolves No.",
+      "category": "Economy",
+      "outcomes": ["Yes", "No"],
+      "source": "Federal Reserve press releases"
+    }
+  }
+]

@@ -1,0 +1,1 @@
+{"category":"Crypto","description":"Resolves Yes if the Coinbase SOL-USD spot price is above $300.00 at 16:00 UTC on March 31, 2027. Otherwise it resolves No.","outcomes":["Yes","No"],"question":"Will SOL trade above $300 on March 31, 2027?","source":"Coinbase SOL-USD"}

@@ -79,8 +79,10 @@ foresight/
 ├── programs/
 │   ├── foresight/        # Anchor program
 │   │   ├── src/
+│   │   ├── examples/     # builds the transactions the scripts send
 │   │   └── tests/        # LiteSVM tests
 │   └── mock_pyth/        # test-only Pyth price mock (never deployed to mainnet)
+├── scripts/              # deploy to devnet and seed markets
 └── app/                  # Next.js frontend
 ```
 
@@ -98,6 +100,23 @@ foresight/
 anchor build
 cargo test        # runs the LiteSVM tests
 ```
+
+### Deploy to devnet
+
+You also need `jq`, and a wallet with about 4 devnet SOL.
+
+```bash
+solana-keygen new                                       # skip if you have a wallet
+solana airdrop 2 --url devnet                           # or use https://faucet.solana.com
+scripts/deploy.sh                                       # program, test collateral token, config
+scripts/seed.sh                                         # the markets in scripts/markets.json
+```
+
+Both scripts can be run again: deploying upgrades the program, and seeding skips markets that exist. Set `KEYPAIR` to use another wallet, or `RPC_URL=http://127.0.0.1:8899` to use a local `solana-test-validator`. They refuse to run against mainnet.
+
+The first deploy needs the program keypair, `target/deploy/foresight-keypair.json`. It isn't in git, so back it up. To deploy your own copy, run `anchor keys sync` first to switch to your own program address.
+
+The chain stores only a hash of each question. `seed.sh` writes the text to `app/public/markets/<hash>.json`, so a client can look it up by hash and verify it. The hash covers the file's exact bytes, so don't reformat those files.
 
 ### Frontend
 

@@ -1,0 +1,1 @@
+{"category":"Crypto","description":"Resolves Yes if the Coinbase BTC-USD spot price is above $150,000.00 at 16:00 UTC on June 30, 2027. Otherwise it resolves No.","outcomes":["Yes","No"],"question":"Will BTC trade above $150,000 on June 30, 2027?","source":"Coinbase BTC-USD"}

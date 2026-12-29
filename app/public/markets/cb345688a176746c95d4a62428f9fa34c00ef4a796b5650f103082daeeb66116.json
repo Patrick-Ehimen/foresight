@@ -1,0 +1,1 @@
+{"category":"Economy","description":"Resolves Yes if the Federal Reserve announces a lower target range for the federal funds rate between January 1 and June 30, 2027. Otherwise it resolves No.","outcomes":["Yes","No"],"question":"Will the Fed cut interest rates in the first half of 2027?","source":"Federal Reserve press releases"}
