@@ -2,9 +2,11 @@
 
 An on-chain prediction market on Solana, with a fast, minimal trading frontend.
 
+**Try it: [foresight-flax-ten.vercel.app](https://foresight-flax-ten.vercel.app)**. It runs on Solana devnet, so you need a wallet set to devnet and a little free SOL from [faucet.solana.com](https://faucet.solana.com). The app gives you test USDC to trade with; it has no value.
+
 People create binary or multi-outcome markets and trade outcome tokens against an automated market maker. When a market resolves, holders of the winning outcome get paid. Resolution is optimistic: someone proposes the answer and posts a bond, anyone can dispute it within a set window, and the market finalizes once the window closes or the dispute is settled.
 
-> **Status: early development.** The Anchor workspace and the Next.js app are scaffolded, and markets can be created and traded. The on-chain lifecycle works from creation to payout for event markets. The trading frontend is next. See [Roadmap](#roadmap).
+> **Status: works end to end on devnet.** You can create, trade, resolve and redeem event markets in the app. Markets that settle from a Pyth price feed are next. See [Roadmap](#roadmap).
 
 ## Live on devnet
 
@@ -161,10 +163,11 @@ After changing the program, run `anchor build`, then `pnpm sync` to update the a
 - [x] `buy` and `sell` with slippage checks
 - [x] Close, propose, dispute, settle and finalize, with full lifecycle tests
 - [x] `redeem`, `cancel_market` and creator withdrawals
-- [ ] Frontend: markets list, market detail and trading on devnet
-- [ ] Frontend: resolution screen
+- [x] Frontend: markets list, market detail and trading on devnet
+- [x] Frontend: portfolio, resolution and create screens
 - [ ] Pyth-based markets
-- [ ] Architecture diagram, demo video and devnet deploy
+- [x] Devnet deploy and hosted app
+- [ ] Architecture diagram and demo video
 
 ## Security
 
