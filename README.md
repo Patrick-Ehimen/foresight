@@ -126,6 +126,7 @@ solana-keygen new                                       # skip if you have a wal
 solana airdrop 2 --url devnet                           # or use https://faucet.solana.com
 scripts/deploy.sh                                       # program, test collateral token, config
 scripts/seed.sh                                         # the markets in scripts/markets.json
+scripts/fund-faucet.sh                                  # stock for the app's "Get test USDC" button
 ```
 
 Both scripts can be run again: deploying upgrades the program, and seeding skips markets that exist. Set `KEYPAIR` to use another wallet, or `RPC_URL=http://127.0.0.1:8899` to use a local `solana-test-validator`. They refuse to run against mainnet.
@@ -134,13 +135,22 @@ The first deploy needs the program keypair, `target/deploy/foresight-keypair.jso
 
 The chain stores only a hash of each question. `seed.sh` writes the text to `app/public/markets/<hash>.json`, so a client can look it up by hash and verify it. The hash covers the file's exact bytes, so don't reformat those files.
 
+Markets made on the app's Create page have no such file. Their text goes into the creating transaction as an SPL Memo, and the client checks it against the hash the same way. Reading it back depends on the RPC still serving that transaction.
+
 ### Frontend
 
 ```bash
 cd app
 pnpm install
 pnpm dev          # http://localhost:3000
+pnpm test         # checks price quotes against the program's
 ```
+
+It uses the public devnet RPC, which is rate limited. Set `NEXT_PUBLIC_RPC_URL` to use another.
+
+The "Get test USDC" button gives a wallet 1,000 test tokens when it holds less than 100. The server signs for a separate faucet wallet that can't create tokens, only give away what `scripts/fund-faucet.sh` sends it. The script saves that wallet's key as `FAUCET_KEYPAIR` in `app/.env.local`, which git ignores. When hosting the app, set the same variable as a server secret, and never with a `NEXT_PUBLIC_` prefix. Without it the button reports that the faucet isn't set up.
+
+After changing the program, run `anchor build`, then `pnpm sync` to update the app's copies. CI fails if they are out of date.
 
 ## Roadmap
 

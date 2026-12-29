@@ -1,0 +1,3342 @@
+{
+  "address": "FttemToEFab8UokB75Hi3LXSfMTRArpRJT9HTFBzWAEj",
+  "metadata": {
+    "name": "foresight",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "buy",
+      "docs": [
+        "Buys exactly `amount` outcome tokens for at most `max_cost`, fee included."
+      ],
+      "discriminator": [
+        102,
+        6,
+        61,
+        18,
+        1,
+        218,
+        235,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "docs": [
+            "Owns both trader token accounts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint and the treasury."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must be open. Its quantities set the price and change with the trade."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "This market's collateral."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "outcome_mint",
+          "docs": [
+            "The mint of the traded outcome."
+          ],
+          "writable": true
+        },
+        {
+          "name": "trader_collateral",
+          "docs": [
+            "Pays for a buy or receives the proceeds of a sale."
+          ],
+          "writable": true
+        },
+        {
+          "name": "trader_outcome",
+          "docs": [
+            "Receives bought tokens or holds the ones to sell. Must exist already; clients create it in the same transaction."
+          ],
+          "writable": true
+        },
+        {
+          "name": "treasury_collateral",
+          "docs": [
+            "Receives the fee. Any collateral account the treasury wallet owns."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "outcome_token_program",
+          "docs": [
+            "Token-2022, for outcome tokens."
+          ],
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "max_cost",
+          "type": "u64"
+        },
+        {
+          "name": "deadline",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "cancel_market",
+      "docs": [
+        "Cancels an invalid market, which opens refunds. Anyone may call it."
+      ],
+      "discriminator": [
+        205,
+        121,
+        84,
+        210,
+        222,
+        71,
+        150,
+        11
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "docs": [
+            "Must be settled as invalid."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_market",
+      "docs": [
+        "Closes a market whose close time has passed. Anyone may call it."
+      ],
+      "discriminator": [
+        88,
+        154,
+        248,
+        186,
+        48,
+        14,
+        123,
+        244
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "docs": [
+            "Must be open and past its close time."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_market",
+      "docs": [
+        "Creates a market with its vault and outcome mints, funded by the caller."
+      ],
+      "discriminator": [
+        103,
+        226,
+        97,
+        235,
+        200,
+        188,
+        251,
+        254
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "docs": [
+            "Pays the rent and the deposit."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint and the terms copied into the market."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "The market to create. Its address is unique per creator and market ID."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "params.market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "The market's collateral account to create, controlled by the market."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_collateral",
+          "docs": [
+            "Pays the deposit. Must belong to the creator."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "outcome_token_program",
+          "docs": [
+            "Token-2022, for outcome tokens."
+          ],
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "Creates the market, vault and mint accounts."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "CreateMarketParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "dispute",
+      "docs": [
+        "Disputes the proposed outcome within its window, matching the bond."
+      ],
+      "discriminator": [
+        216,
+        92,
+        128,
+        146,
+        202,
+        85,
+        135,
+        73
+      ],
+      "accounts": [
+        {
+          "name": "disputer",
+          "docs": [
+            "Pays the rent and the bond."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must have a proposal that is still in its dispute window."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "docs": [
+            "The disputed proposal. Sets the deadline."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dispute",
+          "docs": [
+            "The dispute to create."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "bond_vault",
+          "docs": [
+            "Holds this market's bonds."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "disputer_collateral",
+          "docs": [
+            "Pays the bond. Must belong to the disputer."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "Creates the dispute."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "expire_dispute",
+      "docs": [
+        "Voids a market whose dispute got no ruling in time, refunding both",
+        "bonds. Anyone may call it."
+      ],
+      "discriminator": [
+        241,
+        116,
+        178,
+        182,
+        234,
+        173,
+        61,
+        120
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must be disputed, with the ruling deadline passed."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "docs": [
+            "The disputed proposal."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dispute",
+          "docs": [
+            "The dispute to expire. Sets the deadline."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "bond_vault",
+          "docs": [
+            "Holds both bonds."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposer_collateral",
+          "docs": [
+            "Any collateral account the proposer owns."
+          ],
+          "writable": true
+        },
+        {
+          "name": "disputer_collateral",
+          "docs": [
+            "Any collateral account the disputer owns."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "finalize",
+      "docs": [
+        "Resolves a market whose answer can no longer change. Anyone may call it."
+      ],
+      "discriminator": [
+        171,
+        61,
+        218,
+        56,
+        127,
+        115,
+        12,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must be proposed with its window over, or settled with a valid outcome."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "docs": [
+            "The market's proposal."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "bond_vault",
+          "docs": [
+            "Holds the proposer's bond, unless a dispute was settled."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposer_collateral",
+          "docs": [
+            "Any collateral account the proposer owns. Anyone can create one, so the",
+            "proposer can't block this by closing theirs."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_config",
+      "docs": [
+        "Creates the global config. Upgrade authority only."
+      ],
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "docs": [
+            "Upgrade authority; pays the rent."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "admin",
+          "docs": [
+            "The first admin; may be the same key as `authority`. It must sign, so the",
+            "config can't be locked for good by a mistyped address."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "docs": [
+            "The config to create."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "The token every market will use. `token::Mint` only accepts the classic SPL Token program. Token-2022",
+            "extensions such as transfer fees or a permanent delegate could leave a",
+            "vault holding less than the program expects."
+          ]
+        },
+        {
+          "name": "program",
+          "docs": [
+            "This program; proves that `program_data` belongs to it."
+          ],
+          "address": "FttemToEFab8UokB75Hi3LXSfMTRArpRJT9HTFBzWAEj"
+        },
+        {
+          "name": "program_data"
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "Creates the config account."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "InitializeConfigParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "propose_outcome",
+      "docs": [
+        "Proposes the winning outcome of a closed market, posting the bond."
+      ],
+      "discriminator": [
+        147,
+        78,
+        55,
+        89,
+        179,
+        236,
+        26,
+        248
+      ],
+      "accounts": [
+        {
+          "name": "proposer",
+          "docs": [
+            "Pays the rent and the bond."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must be closed. Sets the bond and the dispute window."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "docs": [
+            "The proposal to create."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "bond_vault",
+          "docs": [
+            "Holds this market's bonds, controlled by the market. It is separate from",
+            "the collateral vault so bonds and payouts can never draw on each other."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposer_collateral",
+          "docs": [
+            "Pays the bond. Must belong to the proposer."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "Creates the proposal and the bond vault."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "redeem",
+      "docs": [
+        "Burns `amount` outcome tokens for their payout: 1:1 for the winner of a",
+        "resolved market, or an equal share for any outcome of a cancelled one."
+      ],
+      "discriminator": [
+        184,
+        12,
+        86,
+        149,
+        70,
+        196,
+        97,
+        225
+      ],
+      "accounts": [
+        {
+          "name": "holder",
+          "docs": [
+            "Owns both holder token accounts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must be resolved or cancelled."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "This market's collateral."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "outcome_mint",
+          "docs": [
+            "The mint of the redeemed outcome."
+          ],
+          "writable": true
+        },
+        {
+          "name": "holder_outcome",
+          "docs": [
+            "Holds the tokens to burn."
+          ],
+          "writable": true
+        },
+        {
+          "name": "holder_collateral",
+          "docs": [
+            "Receives the payout."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "outcome_token_program",
+          "docs": [
+            "Token-2022, for outcome tokens."
+          ],
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "sell",
+      "docs": [
+        "Sells exactly `amount` outcome tokens for at least `min_proceeds`, after",
+        "the fee."
+      ],
+      "discriminator": [
+        51,
+        230,
+        133,
+        164,
+        1,
+        127,
+        131,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "docs": [
+            "Owns both trader token accounts."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint and the treasury."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must be open. Its quantities set the price and change with the trade."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "This market's collateral."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "outcome_mint",
+          "docs": [
+            "The mint of the traded outcome."
+          ],
+          "writable": true
+        },
+        {
+          "name": "trader_collateral",
+          "docs": [
+            "Pays for a buy or receives the proceeds of a sale."
+          ],
+          "writable": true
+        },
+        {
+          "name": "trader_outcome",
+          "docs": [
+            "Receives bought tokens or holds the ones to sell. Must exist already; clients create it in the same transaction."
+          ],
+          "writable": true
+        },
+        {
+          "name": "treasury_collateral",
+          "docs": [
+            "Receives the fee. Any collateral account the treasury wallet owns."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "outcome_token_program",
+          "docs": [
+            "Token-2022, for outcome tokens."
+          ],
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "min_proceeds",
+          "type": "u64"
+        },
+        {
+          "name": "deadline",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "settle_dispute",
+      "docs": [
+        "Rules on a dispute and pays out the bonds. Admin only."
+      ],
+      "discriminator": [
+        155,
+        147,
+        5,
+        44,
+        20,
+        204,
+        146,
+        43
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "docs": [
+            "The arbiter. Must be the admin stored in `config`."
+          ],
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Source of the arbiter, the collateral mint and the treasury."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must be disputed, with time left to rule."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "docs": [
+            "The disputed proposal."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dispute",
+          "docs": [
+            "The dispute to settle."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "bond_vault",
+          "docs": [
+            "Holds both bonds."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposer_collateral",
+          "docs": [
+            "Any collateral account the proposer owns, so neither side can block the",
+            "ruling by closing one."
+          ],
+          "writable": true
+        },
+        {
+          "name": "disputer_collateral",
+          "docs": [
+            "Any collateral account the disputer owns."
+          ],
+          "writable": true
+        },
+        {
+          "name": "treasury_collateral",
+          "docs": [
+            "Receives the fee. Any collateral account the treasury wallet owns."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "ruling",
+          "type": {
+            "defined": {
+              "name": "Answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update_config",
+      "docs": [
+        "Changes config values, and optionally the admin. Admin only."
+      ],
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "docs": [
+            "Must be the admin stored in `config`."
+          ],
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "docs": [
+            "The config to change."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "new_admin",
+          "docs": [
+            "Pass to hand over the admin role. It must sign, so the role can't be",
+            "lost to a mistyped address."
+          ],
+          "signer": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "UpdateConfigParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "withdraw_liquidity",
+      "docs": [
+        "Pays the creator everything in the vault that holders aren't owed."
+      ],
+      "discriminator": [
+        149,
+        158,
+        33,
+        185,
+        47,
+        243,
+        253,
+        31
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "docs": [
+            "Must be the market's creator."
+          ],
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Source of the collateral mint."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "Must be resolved or cancelled."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Must be the mint in `config`."
+          ],
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "This market's collateral."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_collateral",
+          "docs": [
+            "Receives the withdrawal."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Classic SPL Token, for collateral."
+          ],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Dispute",
+      "discriminator": [
+        36,
+        49,
+        241,
+        67,
+        40,
+        36,
+        241,
+        74
+      ]
+    },
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    },
+    {
+      "name": "Proposal",
+      "discriminator": [
+        26,
+        94,
+        189,
+        187,
+        116,
+        136,
+        53,
+        33
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "ConfigInitialized",
+      "discriminator": [
+        181,
+        49,
+        200,
+        156,
+        19,
+        167,
+        178,
+        91
+      ]
+    },
+    {
+      "name": "ConfigUpdated",
+      "discriminator": [
+        40,
+        241,
+        230,
+        122,
+        11,
+        19,
+        198,
+        194
+      ]
+    },
+    {
+      "name": "DisputeExpired",
+      "discriminator": [
+        28,
+        47,
+        191,
+        124,
+        204,
+        113,
+        101,
+        116
+      ]
+    },
+    {
+      "name": "DisputeSettled",
+      "discriminator": [
+        254,
+        31,
+        147,
+        164,
+        50,
+        13,
+        223,
+        158
+      ]
+    },
+    {
+      "name": "LiquidityWithdrawn",
+      "discriminator": [
+        240,
+        120,
+        73,
+        139,
+        154,
+        31,
+        218,
+        68
+      ]
+    },
+    {
+      "name": "MarketCancelled",
+      "discriminator": [
+        139,
+        163,
+        33,
+        168,
+        19,
+        180,
+        81,
+        170
+      ]
+    },
+    {
+      "name": "MarketClosed",
+      "discriminator": [
+        86,
+        91,
+        119,
+        43,
+        94,
+        0,
+        217,
+        113
+      ]
+    },
+    {
+      "name": "MarketCreated",
+      "discriminator": [
+        88,
+        184,
+        130,
+        231,
+        226,
+        84,
+        6,
+        58
+      ]
+    },
+    {
+      "name": "MarketFinalized",
+      "discriminator": [
+        83,
+        62,
+        66,
+        204,
+        37,
+        76,
+        234,
+        179
+      ]
+    },
+    {
+      "name": "OutcomeDisputed",
+      "discriminator": [
+        245,
+        28,
+        241,
+        123,
+        136,
+        138,
+        136,
+        108
+      ]
+    },
+    {
+      "name": "OutcomeProposed",
+      "discriminator": [
+        100,
+        79,
+        89,
+        60,
+        234,
+        81,
+        68,
+        43
+      ]
+    },
+    {
+      "name": "Redeemed",
+      "discriminator": [
+        14,
+        29,
+        183,
+        71,
+        31,
+        165,
+        107,
+        38
+      ]
+    },
+    {
+      "name": "Traded",
+      "discriminator": [
+        225,
+        202,
+        73,
+        175,
+        147,
+        43,
+        160,
+        150
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotUpgradeAuthority",
+      "msg": "Only the program's upgrade authority can initialize the config"
+    },
+    {
+      "code": 6001,
+      "name": "NotAdmin",
+      "msg": "Only the config admin can do this"
+    },
+    {
+      "code": 6002,
+      "name": "FeeTooHigh",
+      "msg": "Fee is above the maximum"
+    },
+    {
+      "code": 6003,
+      "name": "BondOutOfRange",
+      "msg": "Bond is outside the allowed range"
+    },
+    {
+      "code": 6004,
+      "name": "DisputeWindowOutOfRange",
+      "msg": "Dispute window is outside the allowed range"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidAddress",
+      "msg": "Admin and treasury can't be the default public key"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidCollateralMint",
+      "msg": "The collateral mint must have 6 decimals"
+    },
+    {
+      "code": 6007,
+      "name": "OutcomeCountOutOfRange",
+      "msg": "Outcome count is outside the allowed range"
+    },
+    {
+      "code": 6008,
+      "name": "LiquidityOutOfRange",
+      "msg": "Liquidity is outside the allowed range"
+    },
+    {
+      "code": 6009,
+      "name": "CloseTimeOutOfRange",
+      "msg": "Close time is too soon or too far away"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidOutcomeMints",
+      "msg": "Pass one outcome mint PDA per outcome, in order"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidOutcome",
+      "msg": "The market has no such outcome"
+    },
+    {
+      "code": 6012,
+      "name": "MarketNotOpen",
+      "msg": "The market is not open for trading"
+    },
+    {
+      "code": 6013,
+      "name": "DeadlinePassed",
+      "msg": "The trade's deadline has passed"
+    },
+    {
+      "code": 6014,
+      "name": "SlippageExceeded",
+      "msg": "The price moved past the trade's limit"
+    },
+    {
+      "code": 6015,
+      "name": "ZeroAmount",
+      "msg": "Amount must be greater than zero"
+    },
+    {
+      "code": 6016,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6017,
+      "name": "InsufficientQuantity",
+      "msg": "Can't sell more tokens than the market has sold"
+    },
+    {
+      "code": 6018,
+      "name": "CloseTimeNotReached",
+      "msg": "The market's close time has not passed yet"
+    },
+    {
+      "code": 6019,
+      "name": "MarketNotClosed",
+      "msg": "The market is not closed and awaiting a proposal"
+    },
+    {
+      "code": 6020,
+      "name": "MarketNotProposed",
+      "msg": "The market has no proposal open to dispute"
+    },
+    {
+      "code": 6021,
+      "name": "DisputeWindowEnded",
+      "msg": "The dispute window has ended"
+    },
+    {
+      "code": 6022,
+      "name": "DisputeWindowNotEnded",
+      "msg": "The dispute window has not ended yet"
+    },
+    {
+      "code": 6023,
+      "name": "MarketNotDisputed",
+      "msg": "The market has no dispute to settle"
+    },
+    {
+      "code": 6024,
+      "name": "MarketNotFinalizable",
+      "msg": "The market is not ready to finalize"
+    },
+    {
+      "code": 6025,
+      "name": "MarketInvalid",
+      "msg": "The market was ruled invalid, so it must be cancelled instead"
+    },
+    {
+      "code": 6026,
+      "name": "RulingWindowEnded",
+      "msg": "The arbiter's time to rule has ended"
+    },
+    {
+      "code": 6027,
+      "name": "RulingWindowNotEnded",
+      "msg": "The arbiter still has time to rule"
+    },
+    {
+      "code": 6028,
+      "name": "MarketNotCancellable",
+      "msg": "Only a market ruled invalid can be cancelled"
+    },
+    {
+      "code": 6029,
+      "name": "MarketNotPayable",
+      "msg": "The market is not resolved or cancelled yet"
+    },
+    {
+      "code": 6030,
+      "name": "LosingOutcome",
+      "msg": "This outcome did not win"
+    },
+    {
+      "code": 6031,
+      "name": "PayoutTooSmall",
+      "msg": "The amount is too small to pay out anything"
+    },
+    {
+      "code": 6032,
+      "name": "NotCreator",
+      "msg": "Only the market's creator can do this"
+    },
+    {
+      "code": 6033,
+      "name": "NothingToWithdraw",
+      "msg": "Everything left in the vault is owed to token holders"
+    }
+  ],
+  "types": [
+    {
+      "name": "Answer",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Outcome",
+            "fields": [
+              "u8"
+            ]
+          },
+          {
+            "name": "Invalid"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "docs": [
+        "Global protocol settings. One per program, at `[\"config\"]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Can update this config; also the dispute arbiter in v1."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "docs": [
+              "Receives protocol fees."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_mint",
+            "docs": [
+              "The one token used for trading, bonds and payouts in every market.",
+              "Set at initialization and never changed: existing vaults hold it."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "default_bond",
+            "docs": [
+              "In collateral base units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "default_dispute_window",
+            "docs": [
+              "In seconds."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "default_bond",
+            "type": "u64"
+          },
+          {
+            "name": "default_dispute_window",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigUpdated",
+      "docs": [
+        "Carries the full config after the update, so indexers need no prior state."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "default_bond",
+            "type": "u64"
+          },
+          {
+            "name": "default_dispute_window",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateMarketParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "question_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "outcome_count",
+            "type": "u8"
+          },
+          {
+            "name": "liquidity",
+            "docs": [
+              "LMSR liquidity parameter `b`, in collateral base units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "close_time",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Dispute",
+      "docs": [
+        "A challenge to a market's proposal, at `[\"dispute\", market]`. Its bond joins",
+        "the proposer's in the bond vault. Its progress is the market's status."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "disputer",
+            "type": "pubkey"
+          },
+          {
+            "name": "bond",
+            "docs": [
+              "In collateral base units. Always equal to the proposer's bond."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "ruling_deadline",
+            "docs": [
+              "The arbiter can rule strictly before this time; from it on, anyone can",
+              "expire the dispute."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DisputeExpired",
+      "docs": [
+        "The arbiter missed the ruling deadline. Both bonds were refunded."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DisputeSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "ruling",
+            "type": {
+              "defined": {
+                "name": "Answer"
+              }
+            }
+          },
+          {
+            "name": "proposer_payout",
+            "type": "u64"
+          },
+          {
+            "name": "disputer_payout",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeConfigParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "default_bond",
+            "type": "u64"
+          },
+          {
+            "name": "default_dispute_window",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LiquidityWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Market",
+      "docs": [
+        "One market, at `[\"market\", creator, market_id]`.",
+        "",
+        "Related PDAs: the collateral vault at `[\"vault\", market]`, and the mint for",
+        "outcome `i` at `[\"outcome\", market, [i]]`. The market PDA is the authority",
+        "of all of them. Only their bumps are stored, since the addresses follow."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "docs": [
+              "Chosen by the creator; unique per creator."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "question_hash",
+            "docs": [
+              "Hash of the off-chain metadata (question, outcome names, sources)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "MarketStatus"
+              }
+            }
+          },
+          {
+            "name": "close_time",
+            "type": "i64"
+          },
+          {
+            "name": "liquidity",
+            "docs": [
+              "LMSR liquidity parameter `b`, in collateral base units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "quantities",
+            "docs": [
+              "Outcome tokens sold and not yet redeemed, by outcome. Holders can burn",
+              "tokens directly, so this is at least the mint's supply. Entries past `outcome_count` stay 0."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                8
+              ]
+            }
+          },
+          {
+            "name": "outcome_count",
+            "type": "u8"
+          },
+          {
+            "name": "fee_bps",
+            "docs": [
+              "Copied from `Config` at creation, so later config changes can't alter",
+              "the terms of a market people already trade in."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "bond",
+            "type": "u64"
+          },
+          {
+            "name": "dispute_window",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "outcome_mint_bumps",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "answer",
+            "docs": [
+              "Set once, by `settle_dispute` or an undisputed `finalize`. Only final",
+              "for payouts when the status is `Resolved` or `Cancelled`."
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "Answer"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketClosed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "question_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "outcome_count",
+            "type": "u8"
+          },
+          {
+            "name": "liquidity",
+            "type": "u64"
+          },
+          {
+            "name": "deposit",
+            "docs": [
+              "Collateral the creator put in the vault."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "close_time",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketFinalized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "docs": [
+              "The winning outcome."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Closed"
+          },
+          {
+            "name": "Proposed"
+          },
+          {
+            "name": "Disputed"
+          },
+          {
+            "name": "Settled"
+          },
+          {
+            "name": "Resolved"
+          },
+          {
+            "name": "Cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomeDisputed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "disputer",
+            "type": "pubkey"
+          },
+          {
+            "name": "bond",
+            "type": "u64"
+          },
+          {
+            "name": "ruling_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomeProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "bond",
+            "type": "u64"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_deadline",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Proposal",
+      "docs": [
+        "The proposed answer to a market, at `[\"proposal\", market]`.",
+        "",
+        "Its bond is held in the token account at `[\"bond_vault\", market]`, whose",
+        "authority is the market PDA."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "docs": [
+              "Gets the bond back if the answer stands."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "bond",
+            "docs": [
+              "In collateral base units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_deadline",
+            "docs": [
+              "Disputes are accepted strictly before this time; from it on, an",
+              "undisputed proposal can be finalized."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "bond_vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Redeemed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "holder",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Outcome tokens burned."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "payout",
+            "docs": [
+              "Collateral paid."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Traded",
+      "docs": [
+        "A buy or a sell. Holds enough to build price history without other reads."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "is_buy",
+            "type": "bool"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Outcome tokens bought or sold."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "collateral",
+            "docs": [
+              "Collateral into (buy) or out of (sell) the vault. A buyer pays the fee",
+              "on top; a seller receives this minus the fee."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "prices",
+            "docs": [
+              "Prices after the trade, scaled by `PRICE_SCALE`; unused entries are 0."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                8
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateConfigParams",
+      "docs": [
+        "Fields to change; `None` keeps the current value. The admin is not here",
+        "because changing it needs the new admin's signature (see `UpdateConfig`),",
+        "and the collateral mint is not here because it can't change."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "treasury",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "fee_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "default_bond",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "default_dispute_window",
+            "type": {
+              "option": "i64"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "BOND_VAULT_SEED",
+      "type": "bytes",
+      "value": "[98, 111, 110, 100, 95, 118, 97, 117, 108, 116]"
+    },
+    {
+      "name": "COLLATERAL_DECIMALS",
+      "docs": [
+        "Required of the collateral mint, and used for outcome tokens too, so one",
+        "winning token redeems for exactly one collateral token. The limits below are",
+        "only meaningful at this precision."
+      ],
+      "type": "u8",
+      "value": "6"
+    },
+    {
+      "name": "CONFIG_SEED",
+      "type": "bytes",
+      "value": "[99, 111, 110, 102, 105, 103]"
+    },
+    {
+      "name": "DISPUTE_SEED",
+      "type": "bytes",
+      "value": "[100, 105, 115, 112, 117, 116, 101]"
+    },
+    {
+      "name": "MARKET_SEED",
+      "type": "bytes",
+      "value": "[109, 97, 114, 107, 101, 116]"
+    },
+    {
+      "name": "MAX_BOND",
+      "type": "u64",
+      "value": "100000000000"
+    },
+    {
+      "name": "MAX_DISPUTE_WINDOW",
+      "type": "i64",
+      "value": "1209600"
+    },
+    {
+      "name": "MAX_FEE_BPS",
+      "docs": [
+        "Hard limits on what the admin can configure. They live in code, not in",
+        "`Config`, so a compromised admin key can't set a confiscatory fee or a",
+        "dispute window too short to use.",
+        "",
+        "5%."
+      ],
+      "type": "u16",
+      "value": "500"
+    },
+    {
+      "name": "MAX_LIQUIDITY",
+      "type": "u64",
+      "value": "1000000000000"
+    },
+    {
+      "name": "MAX_MARKET_DURATION",
+      "type": "i64",
+      "value": "31536000"
+    },
+    {
+      "name": "MAX_OUTCOMES",
+      "type": "u8",
+      "value": "8"
+    },
+    {
+      "name": "MIN_BOND",
+      "docs": [
+        "Bonds are in collateral base units. At `COLLATERAL_DECIMALS` the",
+        "limits are 1 to 100,000 tokens. A zero bond would make spam proposals free."
+      ],
+      "type": "u64",
+      "value": "1000000"
+    },
+    {
+      "name": "MIN_DISPUTE_WINDOW",
+      "docs": [
+        "Dispute window limits, in seconds: 1 minute to 14 days. The floor is this",
+        "low so the whole lifecycle can be demoed on devnet in a few minutes; raise",
+        "it before any deployment that holds real funds."
+      ],
+      "type": "i64",
+      "value": "60"
+    },
+    {
+      "name": "MIN_LIQUIDITY",
+      "docs": [
+        "Limits on the LMSR liquidity parameter `b`: 10 to 1,000,000 tokens.",
+        "Very small values make every trade swing the price; the maximum keeps the",
+        "fixed-point math far from overflow."
+      ],
+      "type": "u64",
+      "value": "10000000"
+    },
+    {
+      "name": "MIN_MARKET_DURATION",
+      "docs": [
+        "How far ahead a market may close, in seconds: 1 minute to 1 year."
+      ],
+      "type": "i64",
+      "value": "60"
+    },
+    {
+      "name": "MIN_OUTCOMES",
+      "docs": [
+        "Creating a market makes one mint per outcome in a single transaction, and",
+        "`Market` stores a quantity for each, so the maximum bounds both."
+      ],
+      "type": "u8",
+      "value": "2"
+    },
+    {
+      "name": "OUTCOME_MINT_SEED",
+      "type": "bytes",
+      "value": "[111, 117, 116, 99, 111, 109, 101]"
+    },
+    {
+      "name": "PROPOSAL_SEED",
+      "type": "bytes",
+      "value": "[112, 114, 111, 112, 111, 115, 97, 108]"
+    },
+    {
+      "name": "RULING_WINDOW",
+      "docs": [
+        "How long the arbiter has to rule on a dispute: 7 days. After that anyone can",
+        "expire the dispute, so an absent arbiter can't lock funds forever."
+      ],
+      "type": "i64",
+      "value": "604800"
+    },
+    {
+      "name": "VAULT_SEED",
+      "type": "bytes",
+      "value": "[118, 97, 117, 108, 116]"
+    }
+  ]
+}

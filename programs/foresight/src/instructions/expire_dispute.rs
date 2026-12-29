@@ -11,6 +11,11 @@ use crate::{
 
 /// Settles a dispute as invalid once the arbiter has missed the deadline, and
 /// refunds both bonds. Anyone may call this.
+///
+/// Proposer and disputer can be the same wallet, so their token accounts are
+/// marked `dup`. Without it Anchor rejects the repeated account, and one wallet
+/// on two sides could leave the market stuck. Repeats are safe here: the token
+/// program does every write, and the balances loaded are never used.
 #[derive(Accounts)]
 pub struct ExpireDispute<'info> {
     /// Source of the collateral mint.
@@ -51,6 +56,7 @@ pub struct ExpireDispute<'info> {
     /// Any collateral account the proposer owns.
     #[account(
         mut,
+        dup,
         token::mint = collateral_mint,
         token::authority = proposal.proposer
     )]
@@ -58,6 +64,7 @@ pub struct ExpireDispute<'info> {
     /// Any collateral account the disputer owns.
     #[account(
         mut,
+        dup,
         token::mint = collateral_mint,
         token::authority = dispute.disputer
     )]

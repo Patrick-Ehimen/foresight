@@ -1,26 +1,263 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Ported from design/src/styles.css; the mockups are the reference. */
+@theme {
+  --color-fog: #f3f4f7;
+  --color-paper: #ffffff;
+  --color-ink: #161821;
+  --color-body: #3b3f4d;
+  --color-slate: #686d7d;
+  --color-faint: #9a9eab;
+  --color-line: #e2e4ea;
+  --color-line-strong: #cfd2da;
+  --color-yes: #2e4bf5;
+  --color-yes-soft: #eaeeff;
+  --color-yes-ink: #1f36c7;
+  --color-no: #cf3b68;
+  --color-no-soft: #fcebf0;
+  --color-no-ink: #a82a52;
+  --color-amber: #b7791f;
+  --color-amber-soft: #fbf2e2;
+  --color-ok: #1f8a5b;
+  --color-ok-soft: #e5f4ec;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background: var(--color-fog);
+    color: var(--color-ink);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-yes);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* The signature: condensed probability numerals. */
+  .num {
+    font-stretch: 62%;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 0.9;
+  }
+  .panel {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: 20px;
+  }
+  .panel-title {
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .btn-ghost {
+    border: 1px solid var(--color-line-strong);
+  }
+  .btn-yes {
+    background: var(--color-yes-soft);
+    color: var(--color-yes-ink);
+  }
+  .btn-no {
+    background: var(--color-no-soft);
+    color: var(--color-no-ink);
+  }
+  .btn-yes-solid {
+    background: var(--color-yes);
+    color: #fff;
+  }
+  .btn-off {
+    border: 1.5px dashed var(--color-line-strong);
+    background: var(--color-paper);
+    color: var(--color-faint);
+  }
+  .btn .price {
+    font-stretch: 62%;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--color-fog);
+    color: var(--color-slate);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: var(--color-paper);
+    color: var(--color-slate);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .tab[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: #fff;
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .input {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 54px;
+    padding: 0 16px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 14px;
+    background: var(--color-paper);
+  }
+  .input:focus-within {
+    border-color: var(--color-yes);
+    box-shadow: 0 0 0 4px var(--color-yes-soft);
+  }
+  .input[data-invalid] {
+    border-color: var(--color-no);
+    box-shadow: 0 0 0 4px var(--color-no-soft);
+  }
+  .input :is(input, textarea) {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    outline: none;
+  }
+  .input ::placeholder {
+    color: var(--color-faint);
+  }
+  /* The whole field opens the picker, so its own button isn't needed. */
+  .input ::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    opacity: 0;
+  }
+
+  .slider {
+    height: 6px;
+    border-radius: 3px;
+    appearance: none;
+  }
+  .slider::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-paper);
+    appearance: none;
+    cursor: grab;
+  }
+  .slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-paper);
+    cursor: grab;
+  }
+
+  .avatar {
+    flex: none;
+    border-radius: 50%;
+    background: conic-gradient(from 200deg, #2e4bf5, #8a9bff, #cf3b68, #2e4bf5);
+  }
+  .skeleton {
+    display: block;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #e6e8ee 35%, #f1f2f6 50%, #e6e8ee 65%)
+      0 0 / 300% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+  .spin {
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  dialog::backdrop {
+    background: rgb(22 24 33 / 0.42);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .progress {
+    animation-duration: 3s;
+  }
+  .skeleton {
+    animation: none;
+  }
 }
