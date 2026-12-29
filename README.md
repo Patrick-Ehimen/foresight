@@ -6,6 +6,21 @@ People create binary or multi-outcome markets and trade outcome tokens against a
 
 > **Status: early development.** The Anchor workspace and the Next.js app are scaffolded, and markets can be created and traded. The on-chain lifecycle works from creation to payout for event markets. The trading frontend is next. See [Roadmap](#roadmap).
 
+## Live on devnet
+
+| What | Address |
+| --- | --- |
+| Program | [`FttemToEFab8UokB75Hi3LXSfMTRArpRJT9HTFBzWAEj`](https://explorer.solana.com/address/FttemToEFab8UokB75Hi3LXSfMTRArpRJT9HTFBzWAEj?cluster=devnet) |
+| Config | [`3D1MRb5qaBhW6muQyat2JAcSwEjhg1ZMCa3eHzanPSsK`](https://explorer.solana.com/address/3D1MRb5qaBhW6muQyat2JAcSwEjhg1ZMCa3eHzanPSsK?cluster=devnet) |
+| Test collateral token | [`2HrdejkAJHVvLiX9Qz6wZD8rkMJFYHwLyxqJcjoVDcr2`](https://explorer.solana.com/address/2HrdejkAJHVvLiX9Qz6wZD8rkMJFYHwLyxqJcjoVDcr2?cluster=devnet) |
+| Admin, treasury and arbiter | [`4iWavh1R6hH1xiYB6CpcBgo4qNexuYLBXGGDtz64VHck`](https://explorer.solana.com/address/4iWavh1R6hH1xiYB6CpcBgo4qNexuYLBXGGDtz64VHck?cluster=devnet) |
+| Market 1: Will SOL trade above $300 on March 31, 2027? | [`3Hty7UqXcWooBxPsnBggoR8Dd7j9UmRvxYVBUAfYWKo9`](https://explorer.solana.com/address/3Hty7UqXcWooBxPsnBggoR8Dd7j9UmRvxYVBUAfYWKo9?cluster=devnet) |
+| Market 2: Will BTC trade above $150,000 on June 30, 2027? | [`ANUpFm2EcXJ7fLjgYNWwQtb1VN7vmheM1vwbP59FMJpv`](https://explorer.solana.com/address/ANUpFm2EcXJ7fLjgYNWwQtb1VN7vmheM1vwbP59FMJpv?cluster=devnet) |
+| Market 3: Which country's club will win the 2026–27 UEFA Champions League? | [`2Jj3uTSVSEyCxdQfNkznqTd8VKym3Z8VKxHU5FrUF4Sv`](https://explorer.solana.com/address/2Jj3uTSVSEyCxdQfNkznqTd8VKym3Z8VKxHU5FrUF4Sv?cluster=devnet) |
+| Market 4: Will the Fed cut interest rates in the first half of 2027? | [`CfrtpYwW8WA3p6Yr2EwkNjRLmniijLtZaqmvM5CPNKWZ`](https://explorer.solana.com/address/CfrtpYwW8WA3p6Yr2EwkNjRLmniijLtZaqmvM5CPNKWZ?cluster=devnet) |
+
+The same addresses are in [deployments/devnet.json](deployments/devnet.json) for code to read.
+
 ## How it works
 
 ### Market lifecycle
@@ -82,6 +97,7 @@ foresight/
 │   │   ├── examples/     # builds the transactions the scripts send
 │   │   └── tests/        # LiteSVM tests
 │   └── mock_pyth/        # test-only Pyth price mock (never deployed to mainnet)
+├── deployments/          # deployed addresses, by cluster
 ├── scripts/              # deploy to devnet and seed markets
 └── app/                  # Next.js frontend
 ```

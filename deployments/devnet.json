@@ -1,0 +1,33 @@
+{
+  "cluster": "devnet",
+  "program": "FttemToEFab8UokB75Hi3LXSfMTRArpRJT9HTFBzWAEj",
+  "config": "3D1MRb5qaBhW6muQyat2JAcSwEjhg1ZMCa3eHzanPSsK",
+  "collateralMint": "2HrdejkAJHVvLiX9Qz6wZD8rkMJFYHwLyxqJcjoVDcr2",
+  "admin": "4iWavh1R6hH1xiYB6CpcBgo4qNexuYLBXGGDtz64VHck",
+  "markets": [
+    {
+      "id": 1,
+      "address": "3Hty7UqXcWooBxPsnBggoR8Dd7j9UmRvxYVBUAfYWKo9",
+      "question": "Will SOL trade above $300 on March 31, 2027?",
+      "questionHash": "9cf6b154ff08210272985cf673973a06687d621bccc1af8c7786d71840fb3e0c"
+    },
+    {
+      "id": 2,
+      "address": "ANUpFm2EcXJ7fLjgYNWwQtb1VN7vmheM1vwbP59FMJpv",
+      "question": "Will BTC trade above $150,000 on June 30, 2027?",
+      "questionHash": "f04dacd73fc967138d46c878c861eac47570e41df72144176b0617bec4ea9b3a"
+    },
+    {
+      "id": 3,
+      "address": "2Jj3uTSVSEyCxdQfNkznqTd8VKym3Z8VKxHU5FrUF4Sv",
+      "question": "Which country's club will win the 2026–27 UEFA Champions League?",
+      "questionHash": "1eb8ae6c0d5831cd9553bcebb12017c971f3ed836c45bc7702c2e9c428a84d0c"
+    },
+    {
+      "id": 4,
+      "address": "CfrtpYwW8WA3p6Yr2EwkNjRLmniijLtZaqmvM5CPNKWZ",
+      "question": "Will the Fed cut interest rates in the first half of 2027?",
+      "questionHash": "cb345688a176746c95d4a62428f9fa34c00ef4a796b5650f103082daeeb66116"
+    }
+  ]
+}
